@@ -7,7 +7,7 @@
 </div>
 <script>
   import type { createHomepageLoop } from "/music/homepage.js";
-  import { bendCurve } from "../../public/music/endless-loop.js";
+  import { homepagePointerBend, POINTER_RETURN_MS, SCROLL_QUIET_MS } from "../../public/music/interaction.js";
   let loop: Awaited<ReturnType<typeof createHomepageLoop>> | undefined;
   let enabled = false;
   let busy = false;
@@ -36,8 +36,6 @@
       const action=button.querySelector(".entrance-action");
       if(action)action.textContent=busy?"正在进入…":"开始";
     });
-    const hero=document.querySelector<HTMLElement>("#home-atmosphere");
-    if(hero)hero.dataset.entered=String(!!loop);
     const entrance=document.querySelector<HTMLElement>("#site-entrance");
     if(entrance)entrance.hidden=entered;
     document.documentElement.classList.toggle("entrance-pending",!!entrance&&!entered);
@@ -92,19 +90,19 @@
     const range=document.documentElement.scrollHeight-innerHeight;
     loop?.setReadingDepth(range>0?scrollY/range:0);
   }
-  function resetBend(){clearTimeout(bendReset);loop?.setBend(0,.3);}
-  document.addEventListener("scroll",()=>{scrollUntil=performance.now()+900;resetBend();readingDepth();},{passive:true});
-  window.addEventListener("wheel",()=>{scrollUntil=performance.now()+900;resetBend();},{passive:true});
+  function resetBend(){clearTimeout(bendReset);loop?.setBend(0,.2);}
+  document.addEventListener("scroll",()=>{scrollUntil=performance.now()+SCROLL_QUIET_MS;resetBend();readingDepth();},{passive:true});
+  window.addEventListener("wheel",()=>{scrollUntil=performance.now()+SCROLL_QUIET_MS;resetBend();},{passive:true});
   window.addEventListener("pointermove",event=>{
     if(!loop||!enabled||event.pointerType!=="mouse"||location.pathname!=="/"||performance.now()<scrollUntil)return;
-    const hero=document.querySelector("#home-atmosphere");
-    if(!hero)return;
-    const r=hero.getBoundingClientRect();
-    if(event.clientY<r.top||event.clientY>r.bottom){resetBend();return;}
-    const position=Math.min(1,Math.max(0,(event.clientY-r.top)/r.height));
-    loop.setBend(bendCurve(position,{range:40,deadZone:.4}),.35);
-    clearTimeout(bendReset);bendReset=setTimeout(resetBend,900);
+    if(event.target instanceof Element&&event.target.closest(".header,.music-player")){resetBend();return;}
+    loop.setBend(homepagePointerBend(event.clientY,innerHeight),.12);
+    const player=document.querySelector<HTMLElement>("#music-player");
+    if(player)player.dataset.pointerBend=String(Math.round(homepagePointerBend(event.clientY,innerHeight)));
+    clearTimeout(bendReset);bendReset=setTimeout(resetBend,POINTER_RETURN_MS);
   },{passive:true});
+  document.addEventListener("pointerleave",resetBend);
+  window.addEventListener("blur",resetBend);
   document.addEventListener("astro:page-load",()=>{
     resetBend();
     readingDepth();

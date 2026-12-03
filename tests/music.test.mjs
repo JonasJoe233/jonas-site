@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHomepageLoop, arrangementAt, MUSIC_SECONDS, normalizeStems } from "../public/music/homepage.js";
 import { bendCurve } from "../public/music/endless-loop.js";
+import { homepagePointerBend } from "../public/music/interaction.js";
 
 class Param {
   value=0;
@@ -99,10 +100,10 @@ test("Pointer pitch has a quiet middle and symmetric two-semitone limits",()=>{
   assert.equal(bendCurve(0),200);assert.equal(bendCurve(1),-200);
   assert.ok(Math.abs(bendCurve(.2)+bendCurve(.8))<1e-10,"symmetric within floating-point rounding");
 });
-test("Homepage interaction uses a restrained bend and broad reading dead zone",()=>{
-  const options={range:40,deadZone:.4};
-  for(const position of [.3,.4,.5,.6,.7])assert.ok(Math.abs(bendCurve(position,options))<1e-10);
-  assert.equal(bendCurve(0,options),40);
-  assert.equal(bendCurve(1,options),-40);
-  for(let i=0;i<=100;i++)assert.ok(Math.abs(bendCurve(i/100,options))<=40);
+test("Homepage pointer bend matches the reference range and preserves its central dead zone",()=>{
+  for(const y of [340,400,500,600,660])assert.ok(Math.abs(homepagePointerBend(y,1000))<1e-10);
+  assert.equal(homepagePointerBend(0,1000),200);
+  assert.equal(homepagePointerBend(1000,1000),-200);
+  assert.equal(homepagePointerBend(0,0),0);
+  for(let y=0;y<=1000;y+=10)assert.ok(Math.abs(homepagePointerBend(y,1000))<=200);
 });
