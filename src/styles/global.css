@@ -25,3 +25,4 @@ main{min-height:60vh;padding:50px 0 64px}.eyebrow{font:11px/1.7 var(--mono);lett
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .category-nav{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 24px;font-size:13px;color:var(--muted)}.category-nav a[aria-current="page"]{color:var(--accent);text-decoration:underline;text-underline-offset:5px}.blog-subheading{font-size:14px;font-weight:600;margin:27px 0 12px}.empty-state{color:var(--muted);font-size:14px;padding:24px 0}
+.project-card-actions{display:flex;gap:18px;margin-top:15px;font-size:12px;color:var(--link)}.project-card-actions a{text-decoration:underline;text-underline-offset:4px}

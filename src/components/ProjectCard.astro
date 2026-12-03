@@ -1,0 +1,15 @@
+---
+import type { CollectionEntry } from "astro:content";
+interface Props { project: CollectionEntry<"project"> }
+const { project: p } = Astro.props;
+---
+<article class="project-card">
+  <div class="project-mark" aria-hidden="true">{p.data.mark}</div>
+  <h3><a class="project-primary" href={p.data.demo} target="_blank" rel="noopener noreferrer">{p.data.title}</a></h3>
+  <p>{p.data.description}</p>
+  <small>{p.data.category} / {p.data.status}</small>
+  <div class="project-card-actions">
+    <a href={p.data.demo} target="_blank" rel="noopener noreferrer">{p.data.demo === p.data.repository ? "查看项目" : "打开项目"}</a>
+    {p.data.demo !== p.data.repository && <a href={p.data.repository} target="_blank" rel="noopener noreferrer">源码</a>}
+  </div>
+</article>

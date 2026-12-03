@@ -4,8 +4,8 @@ description: 从小丑牌的音乐机制出发，做一个会随鼠标变化的�
 status: 已开放体验
 category: Web Audio
 repository: https://github.com/JonasJoe233/endless-loop-music
-demo: https://jonasjoe233.github.io/endless-loop-music/
-order: 1
+demo: https://jonasjoe233.github.io/endless-loop-music/demos/balatro.html
+order: 4
 mark: ∞
 ---
 

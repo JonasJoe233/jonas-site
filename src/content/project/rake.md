@@ -1,11 +1,11 @@
 ---
 title: Rake
-description: 一个开源 Mac 清理工具，让磁盘占用和清理选择更直观。
+description: 把 Mac 磁盘画成一张地图。看清空间去哪了，确认后再清理。
 status: 已发布
 category: macOS
 repository: https://github.com/JonasJoe233/rake-mac
 demo: https://jonasjoe233.github.io/rake-mac/
-order: 2
+order: 1
 mark: R
 ---
 
