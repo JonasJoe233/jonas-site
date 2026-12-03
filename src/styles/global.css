@@ -45,4 +45,10 @@ main{min-height:60vh;padding:50px 0 64px}.eyebrow{font:11px/1.7 var(--mono);lett
 .project-primary:focus-visible{outline:none}
 .project-primary:focus-visible::before{outline:2px solid var(--link);outline-offset:4px}
 .project-card-actions a{position:relative;z-index:2}
+.home-atmosphere:not([data-entered="true"]) [data-start-sound]::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;cursor:pointer}
+.home-atmosphere:not([data-entered="true"]){cursor:pointer}
+.home-atmosphere .quiet-entry{position:relative;z-index:2;display:inline-flex;align-items:center;min-height:44px;padding:0 12px}
+.home-atmosphere [data-start-sound]{min-height:44px;padding:10px 18px;border:1px solid var(--line);border-radius:6px;background:var(--paper);font-weight:500}
+.home-atmosphere [data-start-sound]:focus-visible::before{outline:2px solid var(--link);outline-offset:-4px}
+.home-atmosphere[data-entered="true"] [data-start-sound]{display:none}
 @media(max-width:600px){.header-actions{gap:9px}.header-github{font-size:10px;padding:3px 6px}.header nav{gap:10px}.header .icon-button{width:24px;height:24px}.header .brand{gap:8px}.header .brand-name{font-size:17px}.header{row-gap:14px}.header-actions{flex-wrap:wrap}}

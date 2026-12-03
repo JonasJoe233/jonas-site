@@ -1,10 +1,30 @@
-import { createEndlessLoop } from "./endless-loop.js";
+import { createEndlessLoop, wrapTail } from "./endless-loop.js";
 
 // An original 16-bar composition: Dm9 / Bbmaj7 / Fmaj9 / Cadd9,
 // then Gm9 / Bbmaj7 / Em7b5 / A7sus4-A7, resolving across the seam.
 // No recordings, game assets, or code from the reference site.
 export const MUSIC_BPM = 72;
 export const MUSIC_SECONDS = 64 * 60 / MUSIC_BPM;
+// One gain for all stems preserves their musical balance. Bound the complete
+// mix at its maximum layer gains, rather than boosting four tracks separately.
+export function normalizeStems(buffers, maxGains=[1,.64,.64,.38], targetPeak=.85) {
+  if (!buffers.length || buffers.length!==maxGains.length) throw new Error("Invalid stem mix");
+  const length=buffers[0].length;
+  if (buffers.some(buffer=>buffer.length!==length)) throw new Error("Stems must be synchronized");
+  const channels=buffers.map(buffer=>buffer.getChannelData(0));
+  let bound=0;
+  for (let i=0;i<length;i++) {
+    let sum=0;
+    for (let stem=0;stem<channels.length;stem++) sum+=Math.abs(channels[stem][i])*maxGains[stem];
+    bound=Math.max(bound,sum);
+  }
+  const gain=bound>0 ? Math.min(8,targetPeak/bound) : 1;
+  for (const buffer of buffers) for (let ch=0;ch<buffer.numberOfChannels;ch++) {
+    const data=buffer.getChannelData(ch);
+    for (let i=0;i<data.length;i++) data[i]*=gain;
+  }
+  return {gain,peakBound:bound*gain};
+}
 const ease = (a,b,value) => {
   const t=Math.min(1,Math.max(0,(value-a)/(b-a)));
   return t*t*(3-2*t);
@@ -80,9 +100,12 @@ export async function createHomepageLoop() {
       }
     }
   });
+  const scratch=new OfflineAudioContext(1,1,sampleRate);
+  const buffers=[pad,bass,melody,pulse].map(buffer=>wrapTail(scratch,buffer,duration));
+  normalizeStems(buffers);
   const loop=await createEndlessLoop({
-    stems: [pad,bass,melody,pulse].map((buffer,i)=>({buffer,loopSeconds:duration,gain:i===0?1:0})),
-    rate:1,volume:.65,range:0,fade:2,fadeIn:2.4,
+    stems: buffers.map((buffer,i)=>({buffer,gain:i===0?1:0})),
+    rate:1,volume:.85,range:0,fade:2,fadeIn:2.4,pauseWhenHidden:false,
   });
   let startTime;
   let pausedAt;

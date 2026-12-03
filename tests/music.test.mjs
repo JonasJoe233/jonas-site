@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHomepageLoop, arrangementAt, MUSIC_SECONDS } from "../public/music/homepage.js";
+import { createHomepageLoop, arrangementAt, MUSIC_SECONDS, normalizeStems } from "../public/music/homepage.js";
 import { bendCurve } from "../public/music/endless-loop.js";
 
 class Param {
@@ -64,11 +64,23 @@ test("Homepage stems share one loop clock and support crossfades without restart
   await loop.start();
   assert.equal(loop.ctx.voices.length,4,"resume never duplicates sources");
   doc.hidden=true;doc.dispatchEvent(new Event("visibilitychange"));
-  assert.equal(loop.ctx.state,"suspended");
+  assert.equal(loop.ctx.state,"running","homepage music continues when its tab is hidden");
   doc.hidden=false;doc.dispatchEvent(new Event("visibilitychange"));
   assert.equal(loop.ctx.state,"running");
   await loop.destroy();
   assert.equal(loop.ctx.state,"closed");
+});
+test("Quiet stems gain usable headroom without destroying the mix balance",()=>{
+  const buffers=Array.from({length:4},()=>new Buffer(1,4,24000));
+  buffers.forEach((buffer,i)=>buffer.data[0].set([.01*(i+1),-.02*(i+1),.005*(i+1),0]));
+  const before=buffers.map(b=>b.data[0][0]);
+  const result=normalizeStems(buffers);
+  assert.ok(result.gain>1);
+  assert.ok(result.peakBound<=.85+1e-7);
+  buffers.forEach((buffer,i)=>assert.ok(Math.abs(buffer.data[0][0]/before[i]-result.gain)<1e-5));
+  const large=Array.from({length:4},()=>new Buffer(1,2,24000));
+  large.forEach(b=>b.data[0].set([1,-1]));
+  assert.ok(normalizeStems(large).gain<1,"already loud stems are reduced to leave peak room");
 });
 test("Musical layers enter progressively and breathe without a boundary jump",()=>{
   assert.deepEqual(arrangementAt(0),[1,0,0,0]);

@@ -48,9 +48,10 @@ export function wrapTail(ctx, buffer, loopSeconds) {
  * @param {number} [opts.deadZone=0.32] share of the screen height with no bend
  * @param {number} [opts.fade=0.33]     crossfade time constant in seconds (Balatro: 1/3)
  * @param {number} [opts.fadeIn=0]      first-start master volume fade, in seconds
+ * @param {boolean} [opts.pauseWhenHidden=true] suspend when the tab is hidden
  */
 export async function createEndlessLoop(opts) {
-  const { stems, rate = 1, volume = 0.6, range = 200, deadZone = 0.32, fade = 0.33, fadeIn = 0 } = opts;
+  const { stems, rate = 1, volume = 0.6, range = 200, deadZone = 0.32, fade = 0.33, fadeIn = 0, pauseWhenHidden = true } = opts;
   const ctx = new AudioContext();
   const master = ctx.createGain();
   master.gain.value = volume;
@@ -114,13 +115,13 @@ export async function createEndlessLoop(opts) {
 
   // Pause with the tab: background tabs should not keep playing.
   const onVis = () => { if (playing) document.hidden ? ctx.suspend() : ctx.resume(); };
-  document.addEventListener('visibilitychange', onVis);
+  if (pauseWhenHidden) document.addEventListener('visibilitychange', onVis);
 
   function mute(on) { master.gain.setTargetAtTime(on ? 0 : volume, ctx.currentTime, 0.1); }
 
   function destroy() {
     detach?.();
-    document.removeEventListener('visibilitychange', onVis);
+    if (pauseWhenHidden) document.removeEventListener('visibilitychange', onVis);
     voices.forEach(v => v.src.stop());
     return ctx.close();
   }

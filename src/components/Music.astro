@@ -28,9 +28,11 @@
     if (label) label.textContent=enabled?"声音开启":loop?"继续 · 开启声音":"开始 · 开启声音";
     document.querySelectorAll<HTMLButtonElement>("[data-start-sound]").forEach(button=>{
       button.disabled=busy;
-      button.textContent=busy?"正在准备配乐…":enabled?"音乐在行进 · 点击暂停":loop?"继续探索 · 开启声音":"开始探索 · 开启声音";
+      button.textContent=busy?"正在准备配乐…":loop?"继续进入 · 开启声音":"点击进入 · 开启声音";
       button.setAttribute("aria-pressed",String(enabled));
     });
+    const hero=document.querySelector<HTMLElement>("#home-atmosphere");
+    if(hero)hero.dataset.entered=String(!!loop);
     document.documentElement.dataset.music=enabled?"on":"off";
   }
   async function prepare() {
@@ -55,7 +57,6 @@
       loop.mute(false);
       // An autoplay-blocked resume can stay pending; keep the context for a gesture retry.
       await Promise.race([loop.start(),new Promise<void>(resolve=>setTimeout(resolve,1200))]);
-      if(document.hidden)await loop.ctx.suspend();
       enabled=desired&&loop.ctx.state==="running";
       const error=document.querySelector("#music-error");if(error)error.textContent="";
     } catch {
@@ -71,7 +72,7 @@
   }
   document.addEventListener("click",event=>{
     if(!(event.target instanceof Element))return;
-    if(event.target.closest("[data-start-sound]")){enabled?muteSound():void startSound();return;}
+    if(event.target.closest("[data-start-sound]")){if(!enabled)void startSound();return;}
     if(event.target.closest("#music-toggle")){enabled?muteSound():void startSound();return;}
   });
   function readingDepth(){
