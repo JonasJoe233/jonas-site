@@ -4,13 +4,18 @@
     <span class="eyebrow">a curious mind, an endless loop</span>
     <h1 class="atmosphere-name">Jonas<span class="name-dot">.</span></h1>
     <p class="atmosphere-subtitle">读一点，做一点。</p>
-    <div class="atmosphere-entry">
-      <button type="button" data-start-sound aria-pressed="false">点击进入 · 开启声音</button>
-      <a class="quiet-entry" href="#notebook">不带声音，直接阅读 →</a>
-    </div>
+    <div class="atmosphere-entry"><a href="#notebook">开始阅读 →</a></div>
   </div>
   <div class="atmosphere-bottom" aria-hidden="true"><span>TAKE YOUR TIME</span><span id="atmosphere-caption">点击开始，配乐慢慢展开</span><span>∞</span></div>
 </section>
+<div id="site-entrance" class="site-entrance" role="dialog" aria-modal="true" aria-label="进入 Jonas 主页">
+  <button type="button" data-start-sound>
+    <span class="entrance-mark">Jonas.</span>
+    <span class="entrance-action">开始</span>
+    <span class="entrance-note">点击进入，开启配乐</span>
+    <span class="entrance-note">音乐会在后台继续，可随时关闭</span>
+  </button>
+</div>
 <script>
   let cleanup:(()=>void)|undefined;
   function mountAtmosphere(){
