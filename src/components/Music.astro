@@ -1,6 +1,6 @@
 <div id="music-player" class="music-player" transition:persist="jonas-music">
   <button id="music-toggle" class="music-button" type="button" aria-pressed="false" aria-label="播放循环音乐">
-    <span class="music-dot" aria-hidden="true"></span><span id="music-label">声音关闭</span>
+    <span class="music-dot" aria-hidden="true"></span><span id="music-label">声音待启动</span>
   </button>
   <span class="music-track">JONAS / ENDLESS LOOP</span>
   <span id="music-error" role="status"></span>
@@ -11,6 +11,9 @@
   let enabled = false;
   let busy = false;
   let lastScene = -1;
+  let desired = true;
+  let preparing: Promise<void> | undefined;
+  try { desired = localStorage.getItem("jonas-sound") !== "muted"; } catch { /* Defaults to sound on. */ }
   function update() {
     const player = document.querySelector<HTMLElement>("#music-player");
     const toggle = document.querySelector<HTMLButtonElement>("#music-toggle");
@@ -21,39 +24,62 @@
       toggle.setAttribute("aria-pressed",String(enabled));
       toggle.setAttribute("aria-label",enabled?"静音循环音乐":"播放循环音乐");
     }
-    if (label) label.textContent=enabled?"声音开启":"声音关闭";
+    if (label) label.textContent=enabled?"声音开启":desired?"点击页面开启声音":"已静音";
     document.querySelectorAll<HTMLButtonElement>("[data-start-sound]").forEach(button=>{
       button.disabled=busy;
-      button.textContent=busy?"正在唤醒声音…":enabled?"声音已开启 · 点击静音":"开启声音，进入我的小世界";
+      button.textContent=busy?"正在唤醒声音…":enabled?"声音已开启 · 开始探索":desired?"进入我的小世界 · 带声音":"开启声音，进入我的小世界";
       button.setAttribute("aria-pressed",String(enabled));
     });
     document.documentElement.dataset.music=enabled?"on":"off";
   }
-  async function toggleSound() {
-    if(busy)return;
+  async function prepare() {
+    if (loop) return;
+    preparing ??= (async()=>{
+      const { createHomepageLoop } = await import(/* @vite-ignore */ "/music/homepage.js");
+      loop = await createHomepageLoop();
+      loop.ctx.addEventListener("statechange",()=>{
+        enabled=desired&&loop?.ctx.state==="running";
+        update();
+      });
+    })();
+    await preparing;
+  }
+  async function startSound(automatic=false) {
+    desired=true;
+    if(!automatic){try { localStorage.setItem("jonas-sound","on"); } catch {}}
     busy=true;update();
     try {
-      if (!loop) {
-        const { createHomepageLoop } = await import(/* @vite-ignore */ "/music/homepage.js");
-        loop = await createHomepageLoop();
-        await loop.start();
-        if(document.hidden)await loop.ctx.suspend();
-        enabled = true;
-      } else {
-        enabled = !enabled;
-        loop.mute(!enabled);
-        if(enabled&&!document.hidden)await loop.start();
-      }
+      await prepare();
+      if(!loop)return;
+      loop.mute(false);
+      // An autoplay-blocked resume can stay pending; keep the context for a gesture retry.
+      await Promise.race([loop.start(),new Promise<void>(resolve=>setTimeout(resolve,1200))]);
+      if(document.hidden)await loop.ctx.suspend();
+      enabled=desired&&loop.ctx.state==="running";
       const error=document.querySelector("#music-error");if(error)error.textContent="";
     } catch {
       enabled = false;
       if(loop){await loop.destroy();loop=undefined;}
+      preparing=undefined;
       const error=document.querySelector("#music-error");if(error)error.textContent="声音暂不可用，可以继续浏览。";
     } finally {busy=false;update();}
   }
+  function muteSound(){
+    desired=false;enabled=false;loop?.mute(true);
+    try { localStorage.setItem("jonas-sound","muted"); } catch {}
+    update();
+  }
   document.addEventListener("click",event=>{
-    if(event.target instanceof Element&&event.target.closest("#music-toggle,[data-start-sound]"))void toggleSound();
+    if(!(event.target instanceof Element))return;
+    if(event.target.closest("[data-start-sound]")){void startSound();return;}
+    if(event.target.closest("#music-toggle")){enabled?muteSound():void startSound();return;}
+    if(desired&&!enabled)void startSound();
   });
+  document.addEventListener("keydown",event=>{
+    if(desired&&!enabled&&event.key!=="Escape"&&
+      !(event.target instanceof Element&&event.target.closest("#music-toggle,[data-start-sound]")))
+      void startSound();
+  },{passive:true});
   window.addEventListener("pointermove",event=>{
     if(!loop||!enabled||event.pointerType==="touch")return;
     const n=.5-event.clientY/innerHeight,a=Math.abs(n),t=Math.min(1,Math.max(0,(a-.16)/.34));
@@ -68,4 +94,5 @@
   });
   window.addEventListener("pagehide",()=>{void loop?.destroy();});
   update();
+  if(desired)void startSound(true);
 </script>
