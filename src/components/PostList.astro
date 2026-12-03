@@ -1,0 +1,14 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { dateLabel } from "../site";
+interface Props { posts: CollectionEntry<"post">[]; descriptions?: boolean }
+const { posts, descriptions = false } = Astro.props;
+---
+<ol class="post-list">
+  {posts.map(post => <li class="post-row">
+    <time class="post-date" datetime={post.data.publishDate.toISOString()}>{dateLabel(post.data.publishDate)}</time>
+    <div><a class="post-title" href={`/posts/${post.id}/`}>{post.data.title}</a>
+    {descriptions && <p class="post-description">{post.data.description}</p>}
+    {descriptions && <div class="post-meta"><span>{post.data.series}</span><span>{post.data.author}</span></div>}</div>
+  </li>)}
+</ol>

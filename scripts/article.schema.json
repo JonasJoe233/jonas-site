@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title","description","slug","body","tags","projects","sources","review"],
+  "properties": {
+    "title": {"type":"string"},
+    "description": {"type":"string"},
+    "slug": {"type":"string"},
+    "body": {"type":"string"},
+    "tags": {"type":"array","items":{"type":"string"}},
+    "projects": {"type":"array","items":{"type":"string"}},
+    "sources": {"type":"array","items":{"type":"object","additionalProperties":false,"required":["title","url"],"properties":{"title":{"type":"string"},"url":{"type":"string"}}}},
+    "review": {"type":"object","additionalProperties":false,"required":["argument","priority","evidence","directness","rhythm","voice","counterexample"],"properties":{"argument":{"type":"integer"},"priority":{"type":"integer"},"evidence":{"type":"integer"},"directness":{"type":"integer"},"rhythm":{"type":"integer"},"voice":{"type":"integer"},"counterexample":{"type":"string"}}}
+  }
+}

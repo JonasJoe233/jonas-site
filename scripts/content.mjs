@@ -1,0 +1,75 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import matter from "gray-matter";
+import { z } from "zod";
+
+const safeUrl = z.url().refine(value => {
+  const url = new URL(value);
+  return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password &&
+    !["localhost","127.0.0.1","0.0.0.0","::1","[::1]"].includes(url.hostname);
+}, "Use a public HTTP(S) source");
+export const metadataSchema = z.object({
+  title:z.string().min(1).max(80),
+  description:z.string().min(1).max(180),
+  publishDate:z.string().regex(/^\d{4}-\d{2}-\d{2}T13:00:00\+08:00$/),
+  author:z.literal("codexCLI"),
+  series:z.literal("每日探索"),
+  tags:z.array(z.string().min(1).max(20)).min(1).max(6),
+  projects:z.array(z.string().regex(/^[a-z0-9-]+$/)).default([]),
+  sources:z.array(z.object({title:z.string().min(1),url:safeUrl})).min(2).max(8),
+});
+export const generatedSchema = metadataSchema.omit({publishDate:true,author:true,series:true}).extend({
+  slug:z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(70),
+  body:z.string(),
+  review:z.object({
+    argument:z.number().int().min(6).max(10),
+    priority:z.number().int().min(6).max(10),
+    evidence:z.number().int().min(6).max(10),
+    directness:z.number().int().min(1).max(10),
+    rhythm:z.number().int().min(1).max(10),
+    voice:z.number().int().min(1).max(10),
+    counterexample:z.string().min(10),
+  }).refine(r=>["argument","priority","evidence","directness","rhythm","voice"].reduce((total,k)=>total+r[k],0)>=50,"Writing review below 50/60"),
+});
+
+export function validateBody(body, {minimum=800,maximum=1800}={}) {
+  const count=(body.match(/[\u4e00-\u9fff]/g)||[]).length;
+  if(count<minimum||count>maximum)throw new Error(`Article length ${count} is outside ${minimum}–${maximum}`);
+  if(/<[A-Za-z/!][^>]*>|!\[|javascript:|data:|file:\/\/|\/Users\/|sk-[A-Za-z0-9_-]{12}/i.test(body))
+    throw new Error("Article must contain text Markdown without HTML, embedded assets or secrets");
+  return count;
+}
+export function parseArticle(text) {
+  const parsed=matter(text);
+  // gray-matter parses plain YAML timestamps as Dates; the public contract is explicit offset strings.
+  const data=metadataSchema.parse(parsed.data);
+  const count=validateBody(parsed.content);
+  const date=new Date(data.publishDate);
+  if(!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==data.publishDate.slice(0,10))
+    throw new Error("Invalid publication date");
+  const urls=new Set(data.sources.map(s=>s.url));
+  if(urls.size<2)throw new Error("At least two distinct sources are required");
+  return {data,body:parsed.content,count};
+}
+export function articleFiles(root) {
+  return readdirSync(join(root,"src/content/post")).filter(name=>name.endsWith(".md")).sort();
+}
+export function checkContent(root) {
+  const dates=new Set();
+  const projects=new Set(readdirSync(join(root,"src/content/project")).map(name=>name.replace(/\.md$/,"")));
+  for(const name of articleFiles(root)) {
+    const parsed=parseArticle(readFileSync(join(root,"src/content/post",name),"utf8"));
+    const day=parsed.data.publishDate.slice(0,10);
+    if(dates.has(day))throw new Error(`Duplicate daily article: ${day}`);
+    if(!name.startsWith(day+"-"))throw new Error(`Filename date mismatch: ${name}`);
+    dates.add(day);
+    for(const project of parsed.data.projects)if(!projects.has(project))throw new Error(`Unknown project: ${project}`);
+  }
+  return dates.size;
+}
+export function formatArticle(data,body) {
+  const safe=metadataSchema.parse(data);
+  const text=matter.stringify(body.trim()+"\n",safe);
+  parseArticle(text);
+  return text;
+}

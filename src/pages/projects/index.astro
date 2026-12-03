@@ -1,0 +1,9 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+const projects = (await getCollection("project")).sort((a,b)=>a.data.order-b.data.order);
+---
+<Base title="项目">
+  <div class="page-head"><div class="eyebrow">things i make</div><h1>项目</h1><p>把好奇心做成能用、能玩的东西。</p></div>
+  <div class="project-grid">{projects.map(p=><article class="project-card"><div class="project-mark" aria-hidden="true">{p.data.mark}</div><h3><a href={`/projects/${p.id}/`}>{p.data.title}</a></h3><p>{p.data.description}</p><small>{p.data.category} / {p.data.status}</small></article>)}</div>
+</Base>

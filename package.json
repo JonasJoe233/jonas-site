@@ -1,0 +1,35 @@
+{
+  "name": "jonas-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1",
+    "build": "node scripts/check-content.mjs && astro build && pagefind --site dist",
+    "preview": "astro preview --host 127.0.0.1",
+    "check": "astro check",
+    "test": "node --test tests/*.test.mjs",
+    "deploy": "wrangler deploy",
+    "daily": "python3 scripts/daily.py"
+  },
+  "dependencies": {
+    "@astrojs/rss": "4.0.19",
+    "@astrojs/sitemap": "3.7.4",
+    "astro": "7.4.14",
+    "gray-matter": "4.0.3",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "node": "^22.23.5",
+    "pagefind": "^1.5.2",
+    "typescript": "^6.0.3",
+    "wrangler": "4.170.0"
+  },
+  "overrides": {
+    "ws": "8.23.1"
+  }
+}

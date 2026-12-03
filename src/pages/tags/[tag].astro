@@ -1,0 +1,11 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import PostList from "../../components/PostList.astro";
+export async function getStaticPaths() {
+ const posts=await getCollection("post");
+ return [...new Set(posts.flatMap(p=>p.data.tags))].map(tag=>({params:{tag},props:{tag,posts:posts.filter(p=>p.data.tags.includes(tag)).sort((a,b)=>b.data.publishDate.valueOf()-a.data.publishDate.valueOf())}}));
+}
+const {tag,posts}=Astro.props;
+---
+<Base title={`#${tag}`}><div class="page-head"><a class="eyebrow" href="/posts/">← 所有文章</a><h1>#{tag}</h1><p>{posts.length} 篇探索记录</p></div><PostList posts={posts} descriptions /></Base>

@@ -1,0 +1,11 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import PostList from "../../components/PostList.astro";
+const posts = (await getCollection("post")).sort((a,b) => b.data.publishDate.valueOf()-a.data.publishDate.valueOf());
+const years = [...new Set(posts.map(p => new Intl.DateTimeFormat("en",{year:"numeric",timeZone:"Asia/Shanghai"}).format(p.data.publishDate)))];
+---
+<Base title="文章">
+  <div class="page-head"><div class="eyebrow">reading & discoveries</div><h1>文章</h1><p>每天读到一点新东西，慢慢积成一本笔记。</p></div>
+  {years.map(year => <section><h2 class="archive-year">{year}</h2><PostList posts={posts.filter(p=>p.data.publishDate.getFullYear()===Number(year))} descriptions /></section>)}
+</Base>

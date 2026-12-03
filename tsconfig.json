@@ -1,0 +1,8 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@/*": ["src/*"], "/music/homepage.js": ["src/music.d.ts"] }
+  },
+  "exclude": ["dist", "node_modules"]
+}

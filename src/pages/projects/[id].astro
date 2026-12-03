@@ -1,0 +1,17 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import PostList from "../../components/PostList.astro";
+export async function getStaticPaths(){ return (await getCollection("project")).map(project=>({params:{id:project.id},props:{project}})); }
+const {project}=Astro.props;
+const {Content}=await render(project);
+const posts=(await getCollection("post")).filter(p=>p.data.projects.includes(project.id));
+---
+<Base title={project.data.title} description={project.data.description}>
+  <div class="page-head"><a class="eyebrow" href="/projects/">← 个人项目</a><h1>{project.data.title}</h1><p>{project.data.description}</p>
+    <div class="project-actions"><a class="text-link" href={project.data.demo}>打开项目 ↗</a><a class="text-link" href={project.data.repository}>GitHub 源码 ↗</a></div>
+  </div>
+  <div class="prose"><Content /></div>
+  {project.id==="endless-loop-music" && <div class="project-demo"><p>本站的循环音乐也使用这个项目。点页脚“播放音乐”，再上下移动鼠标。</p><a class="text-link" href="https://jonasjoe233.github.io/endless-loop-music/demos/balatro.html">体验小丑牌音乐机 ↗</a><a class="text-link" href="https://jonasjoe233.github.io/endless-loop-music/demos/mouse-bend.html">体验鼠标调音 ↗</a></div>}
+  {posts.length>0 && <section class="section"><div class="section-header"><h2>探索记录</h2></div><PostList posts={posts} descriptions /></section>}
+</Base>

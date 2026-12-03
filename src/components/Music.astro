@@ -1,0 +1,36 @@
+<button id="music-toggle" class="music-button" type="button" aria-pressed="false" aria-label="播放循环音乐">
+  <span class="music-dot" aria-hidden="true"></span><span id="music-label">播放音乐</span>
+</button>
+<script>
+  const button = document.querySelector<HTMLButtonElement>("#music-toggle");
+  const label = document.querySelector<HTMLElement>("#music-label");
+  let loop: { start(): Promise<void>; mute(on: boolean): void; followPointer(): void; destroy(): Promise<void> } | undefined;
+  let enabled = false;
+  button?.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      if (!loop) {
+        // Load and synthesize only after a deliberate user gesture.
+        const { createHomepageLoop } = await import(/* @vite-ignore */ "/music/homepage.js");
+        loop = await createHomepageLoop();
+        if (!loop) throw new Error("Audio unavailable");
+        await loop.start();
+        if (matchMedia("(pointer:fine)").matches) loop.followPointer();
+        enabled = true;
+      } else {
+        enabled = !enabled;
+        loop.mute(!enabled);
+      }
+      button.setAttribute("aria-pressed", String(enabled));
+      button.setAttribute("aria-label", enabled ? "静音循环音乐" : "播放循环音乐");
+      if (label) label.textContent = enabled ? "音乐已开启" : "播放音乐";
+    } catch {
+      if (label) label.textContent = "声音暂不可用";
+      enabled = false;
+      button.setAttribute("aria-pressed", "false");
+    } finally {
+      button.disabled = false;
+    }
+  });
+  window.addEventListener("pagehide", () => { void loop?.destroy(); });
+</script>
