@@ -9,6 +9,6 @@ const { posts, descriptions = false } = Astro.props;
     <time class="post-date" datetime={post.data.publishDate.toISOString()}>{dateLabel(post.data.publishDate)}</time>
     <div><a class="post-title" href={`/posts/${post.id}/`}>{post.data.title}</a>
     {descriptions && <p class="post-description">{post.data.description}</p>}
-    {descriptions && <div class="post-meta"><span>{post.data.series}</span><span>{post.data.author}</span></div>}</div>
+    {descriptions && <div class="post-meta"><span>{post.data.series}</span><span>{post.data.author}</span>{post.data.editor&&<span>整理：{post.data.editor}</span>}</div>}</div>
   </li>)}
 </ol>

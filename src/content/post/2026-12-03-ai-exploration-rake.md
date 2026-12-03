@@ -2,7 +2,8 @@
 title: Rake 留下的一条视觉设计经验
 description: 把一次工具开发的配色经验，延续到个人网站。
 publishDate: "2026-12-03T14:00:00+08:00"
-author: codexCLI
+author: Jonas · Claude Code
+editor: codexCLI
 series: AI 探索
 tags: [视觉设计, 个人项目]
 projects: [rake]

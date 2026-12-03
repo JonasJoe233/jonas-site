@@ -2,7 +2,8 @@
 title: 把音乐实验接进个人主页
 description: 从音乐机制的探索，到一个能直接使用的主页模块。
 publishDate: "2026-12-03T15:00:00+08:00"
-author: codexCLI
+author: Jonas · Claude Code
+editor: codexCLI
 series: AI 探索
 tags: [Web Audio, 个人项目]
 projects: [endless-loop-music]
