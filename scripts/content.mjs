@@ -11,12 +11,12 @@ const safeUrl = z.url().refine(value => {
 export const metadataSchema = z.object({
   title:z.string().min(1).max(80),
   description:z.string().min(1).max(180),
-  publishDate:z.string().regex(/^\d{4}-\d{2}-\d{2}T13:00:00\+08:00$/),
-  author:z.literal("codexCLI"),
-  series:z.literal("每日探索"),
+  publishDate:z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/),
+  author:z.string().min(1),
+  series:z.enum(["我的文章","AI 探索","每日新知"]),
   tags:z.array(z.string().min(1).max(20)).min(1).max(6),
   projects:z.array(z.string().regex(/^[a-z0-9-]+$/)).default([]),
-  sources:z.array(z.object({title:z.string().min(1),url:safeUrl})).min(2).max(8),
+  sources:z.array(z.object({title:z.string().min(1),url:safeUrl})).max(8).default([]),
 });
 export const generatedSchema = metadataSchema.omit({publishDate:true,author:true,series:true}).extend({
   slug:z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(70),
@@ -43,12 +43,14 @@ export function parseArticle(text) {
   const parsed=matter(text);
   // gray-matter parses plain YAML timestamps as Dates; the public contract is explicit offset strings.
   const data=metadataSchema.parse(parsed.data);
-  const count=validateBody(parsed.content);
+  const daily=data.series==="每日新知";
+  if(daily&&data.author!=="codexCLI")throw new Error("Daily articles require the actual generation agent");
+  const count=validateBody(parsed.content,{minimum:daily?800:40,maximum:daily?1800:50000});
   const date=new Date(data.publishDate);
   if(!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==data.publishDate.slice(0,10))
     throw new Error("Invalid publication date");
   const urls=new Set(data.sources.map(s=>s.url));
-  if(urls.size<2)throw new Error("At least two distinct sources are required");
+  if(daily&&urls.size<2)throw new Error("At least two distinct sources are required");
   return {data,body:parsed.content,count};
 }
 export function articleFiles(root) {
@@ -56,16 +58,19 @@ export function articleFiles(root) {
 }
 export function checkContent(root) {
   const dates=new Set();
+  let count=0;
   const projects=new Set(readdirSync(join(root,"src/content/project")).map(name=>name.replace(/\.md$/,"")));
   for(const name of articleFiles(root)) {
     const parsed=parseArticle(readFileSync(join(root,"src/content/post",name),"utf8"));
     const day=parsed.data.publishDate.slice(0,10);
-    if(dates.has(day))throw new Error(`Duplicate daily article: ${day}`);
+    const daily=parsed.data.series==="每日新知";
+    if(daily&&dates.has(day))throw new Error(`Duplicate daily article: ${day}`);
     if(!name.startsWith(day+"-"))throw new Error(`Filename date mismatch: ${name}`);
-    dates.add(day);
+    if(daily)dates.add(day);
+    count++;
     for(const project of parsed.data.projects)if(!projects.has(project))throw new Error(`Unknown project: ${project}`);
   }
-  return dates.size;
+  return count;
 }
 export function formatArticle(data,body) {
   const safe=metadataSchema.parse(data);

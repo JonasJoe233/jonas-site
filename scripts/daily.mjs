@@ -27,17 +27,17 @@ async function main(){
  if(process.argv.includes("--check")){
   console.log("Content, schema and runner ready");return;
  }
- let name=articleFiles(root).find(file=>parseArticle(readFileSync(join(root,"src/content/post",file),"utf8")).data.publishDate.startsWith(day));
+ let name=articleFiles(root).find(file=>{const data=parseArticle(readFileSync(join(root,"src/content/post",file),"utf8")).data;return data.series==="每日新知"&&data.publishDate.startsWith(day);});
  if(!name){
   const prompt=readFileSync(join(root,"scripts/daily-prompt.txt"),"utf8");
-  const history=articleFiles(root).slice(-30).map(file=>parseArticle(readFileSync(join(root,"src/content/post",file),"utf8")).data.title);
+  const history=articleFiles(root).map(file=>parseArticle(readFileSync(join(root,"src/content/post",file),"utf8")).data).filter(data=>data.series==="每日新知").slice(-30).map(data=>data.title);
   const output=join(local,`generated-${day}.json`),log=join(local,`generation-${day}.log`);
   event("generating");
   run(process.env.CODEX_BIN||"codex",["--search","-a","never","exec","-s","workspace-write","-c","sandbox_workspace_write.network_access=true","--skip-git-repo-check","-C",root,"--output-schema",join(root,"scripts/article.schema.json"),"-o",output,"-"],{input:prompt+`\n日期：${day}\n近 30 篇标题：\n`+history.join("\n"),log,timeout:1800000});
   const generated=generatedSchema.parse(JSON.parse(readFileSync(output,"utf8")));
   validateBody(generated.body,{minimum:1000,maximum:1600});
   name=`${day}-${generated.slug}.md`;
-  const metadata={title:generated.title,description:generated.description,publishDate:`${day}T13:00:00+08:00`,author:"codexCLI",series:"每日探索",tags:generated.tags,projects:generated.projects,sources:generated.sources};
+  const metadata={title:generated.title,description:generated.description,publishDate:`${day}T13:00:00+08:00`,author:"codexCLI",series:"每日新知",tags:generated.tags,projects:generated.projects,sources:generated.sources};
   const text=formatArticle(metadata,generated.body);
   // Never overwrite an existing article.
   writeFileSync(join(root,"src/content/post",name),text,{flag:"wx"});

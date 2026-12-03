@@ -3,7 +3,7 @@ title: "英国为什么用半根木头开收据？"
 description: "半根木头为什么能成为财政凭证？英国木筹把双方核验做进了一张收据。"
 publishDate: "2026-12-03T13:00:00+08:00"
 author: "codexCLI"
-series: "每日探索"
+series: "每日新知"
 tags: ["历史", "制度"]
 projects: []
 sources: [{"title": "英国议会：The Great Fire of 1834", "url": "https://www.parliament.uk/about/living-heritage/building/palace/architecture/palacestructure/great-fire/"}, {"title": "英国科学博物馆集团：Exchequer split tally, English, 1822", "url": "https://collection.sciencemuseumgroup.org.uk/objects/co59715/exchequer-split-tally-english-1822"}, {"title": "英国科学博物馆集团：Medieval Exchequer Tally Sticks", "url": "https://collection.sciencemuseumgroup.org.uk/objects/co60506/medieval-exchequer-tally-sticks"}, {"title": "英格兰银行博物馆：Payments through time", "url": "https://www.bankofengland.co.uk/museum/whats-on/2019/325-years-exhibition/payments-through-time"}, {"title": "英国议会：Tally Sticks", "url": "https://www.parliament.uk/about/living-heritage/building/palace/estatehistory/from-the-parliamentary-collections/fire-of-westminster/tallysticks/"}]

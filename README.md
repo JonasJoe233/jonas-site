@@ -31,7 +31,10 @@ npm run preview
 - 共享页面：`src/layouts/Base.astro`。
 
 文章元数据包含标题、摘要、日期、作者、标签和来源。
-每日文章署名 `codexCLI`。
+BLOG 分为「我的文章」「AI 探索」「每日新知」。
+`series` 标记分类，`author` 标记实际作者。
+每日新知署名 `codexCLI`。
+同日去重只针对每日新知，不限制其他栏目。
 `projects` 字段可把文章关联到个人项目。
 
 构建前检查日期、来源、长度及重复文章。

@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatArticle,parseArticle,validateBody,generatedSchema } from "../scripts/content.mjs";
-const data={title:"军舰鸟怎样睡觉",description:"一篇有来源的每日探索。",publishDate:"2026-12-03T13:00:00+08:00",author:"codexCLI",series:"每日探索",tags:["自然"],projects:[],sources:[{title:"原始论文",url:"https://www.nature.com/a"},{title:"机构资料",url:"https://www.mpg.de/b"}]};
+import { formatArticle,parseArticle,validateBody,generatedSchema,checkContent } from "../scripts/content.mjs";
+import { mkdtempSync,mkdirSync,writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+const data={title:"军舰鸟怎样睡觉",description:"一篇有来源的每日探索。",publishDate:"2026-12-03T13:00:00+08:00",author:"codexCLI",series:"每日新知",tags:["自然"],projects:[],sources:[{title:"原始论文",url:"https://www.nature.com/a"},{title:"机构资料",url:"https://www.mpg.de/b"}]};
 const body="这是完整正文。".repeat(160);
 test("Article contract survives YAML and Markdown round trip",()=>{const parsed=parseArticle(formatArticle(data,body));assert.equal(parsed.data.author,"codexCLI");assert.equal(parsed.data.publishDate,data.publishDate);assert.equal(parsed.body.trim(),body);});
 test("Failed research report cannot pass as a completed article",()=>assert.throws(()=>formatArticle(data,"资料核实受阻。")));
@@ -9,3 +12,21 @@ test("Missing or duplicate sources stop publication",()=>{assert.throws(()=>form
 test("HTML, embedded assets and credential-like values are rejected",()=>{for(const injection of ["<script>alert(1)</script>","![图](x.png)","javascript:alert(1)","/Users/private/file","sk-"+"1".repeat(20)])assert.throws(()=>validateBody(body+injection));});
 test("Wrong author and invalid calendar date are rejected",()=>{assert.throws(()=>formatArticle({...data,author:"Jonas"},body));assert.throws(()=>formatArticle({...data,publishDate:"2026-02-30T13:00:00+08:00"},body));});
 test("Low evidence score cannot publish even with a high total",()=>{const generated={title:data.title,description:data.description,slug:"bird-sleep",body,tags:data.tags,projects:[],sources:data.sources,review:{argument:10,priority:10,evidence:5,directness:10,rhythm:10,voice:10,counterexample:"研究没有证明所有飞行状态都能睡眠。"}};assert.equal(generatedSchema.safeParse(generated).success,false);});
+test("Exploration notes accept shorter text and an actual author",()=>{
+  const note={...data,series:"AI 探索",author:"codexCLI",sources:[data.sources[0]],publishDate:"2026-12-03T14:00:00+08:00"};
+  assert.equal(parseArticle(formatArticle(note,"这是一篇项目实践记录。".repeat(8))).data.series,"AI 探索");
+});
+test("Personal writing does not require agent attribution or daily sources",()=>{
+  const writing={...data,series:"我的文章",author:"Jonas Qiao",sources:[]};
+  assert.equal(parseArticle(formatArticle(writing,"这是本人提供的原创正文。".repeat(8))).data.author,"Jonas Qiao");
+});
+test("Same-day exploration does not block daily writing; two daily posts are rejected",()=>{
+  const root=mkdtempSync(join(tmpdir(),"jonas-categories-"));
+  const posts=join(root,"src/content/post");
+  mkdirSync(posts,{recursive:true});mkdirSync(join(root,"src/content/project"),{recursive:true});
+  writeFileSync(join(posts,"2026-12-03-daily.md"),formatArticle(data,body));
+  writeFileSync(join(posts,"2026-12-03-experiment.md"),formatArticle({...data,series:"AI 探索"},body));
+  assert.equal(checkContent(root),2);
+  writeFileSync(join(posts,"2026-12-03-second-daily.md"),formatArticle(data,body));
+  assert.throws(()=>checkContent(root),/Duplicate daily article/);
+});

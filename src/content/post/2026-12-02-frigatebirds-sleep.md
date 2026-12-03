@@ -3,7 +3,7 @@ title: "军舰鸟连续飞十天，觉睡在哪里？"
 description: "军舰鸟能在空中睡觉，却几乎整天清醒。脑电记录让我们重新理解它的远航。"
 publishDate: "2026-12-02T13:00:00+08:00"
 author: "codexCLI"
-series: "每日探索"
+series: "每日新知"
 tags: ["自然", "睡眠"]
 projects: []
 sources: [{"title": "Evidence that birds sleep in mid-flight", "url": "https://www.nature.com/articles/ncomms12468"}, {"title": "First evidence of sleep in flight", "url": "https://www.mpg.de/10673637/frigatebirds-sleep"}, {"title": "Half-awake to the risk of predation", "url": "https://www.nature.com/articles/17037"}]

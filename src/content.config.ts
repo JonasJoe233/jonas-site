@@ -8,11 +8,11 @@ const post = defineCollection({
     title: z.string().min(1).max(80),
     description: z.string().min(1).max(180),
     publishDate: z.coerce.date(),
-    author: z.literal("codexCLI"),
-    series: z.literal("每日探索"),
+    author: z.string().min(1),
+    series: z.enum(["我的文章", "AI 探索", "每日新知"]),
     tags: z.array(z.string()).min(1),
     projects: z.array(z.string()).default([]),
-    sources: z.array(z.object({ title: z.string(), url: z.url() })).min(2),
+    sources: z.array(z.object({ title: z.string(), url: z.url() })).default([]),
   }),
 });
 const project = defineCollection({

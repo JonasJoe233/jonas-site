@@ -1,0 +1,16 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../../layouts/Base.astro";
+import PostList from "../../../components/PostList.astro";
+import { blogCategories } from "../../../site";
+export async function getStaticPaths() {
+  const posts=await getCollection("post");
+  return blogCategories.map(category=>({params:{category:category.id},props:{category,posts:posts.filter(p=>p.data.series===category.title).sort((a,b)=>b.data.publishDate.valueOf()-a.data.publishDate.valueOf())}}));
+}
+const {category,posts}=Astro.props;
+---
+<Base title={`${category.title} · BLOG`}>
+  <div class="page-head"><a class="eyebrow" href="/posts/">← BLOG</a><h1>{category.title}</h1><p>{category.description}</p></div>
+  <nav class="category-nav" aria-label="BLOG 分类"><a href="/posts/">全部</a>{blogCategories.map(c=><a href={`/posts/category/${c.id}/`} aria-current={c.id===category.id?"page":undefined}>{c.title}</a>)}</nav>
+  {posts.length?<PostList posts={posts} descriptions />:<p class="empty-state">这里还没有文章。写好后再放进来。</p>}
+</Base>
