@@ -6,6 +6,7 @@ import ProjectCard from "../components/ProjectCard.astro";
 import HomeAtmosphere from "../components/HomeAtmosphere.astro";
 import { site } from "../site";
 const posts = (await getCollection("post")).sort((a,b) => b.data.publishDate.valueOf()-a.data.publishDate.valueOf());
+const writing = posts.filter(p=>p.data.series==="我的文章").slice(0,3);
 const explorations = posts.filter(p=>p.data.series==="AI 探索").slice(0,3);
 const daily = posts.filter(p=>p.data.series==="每日新知").slice(0,2);
 const projects = (await getCollection("project")).sort((a,b) => a.data.order-b.data.order);
@@ -21,6 +22,8 @@ const projects = (await getCollection("project")).sort((a,b) => a.data.order-b.d
   <section class="section">
     <div class="section-header"><h2>BLOG</h2><a href="/posts/">全部内容 →</a></div>
     <div class="category-nav"><a href="/posts/category/writing/">我的文章</a><a href="/posts/category/ai-exploration/">AI 探索</a><a href="/posts/category/daily-discoveries/">每日新知</a></div>
+    <h3 class="blog-subheading">我的文章</h3>
+    <PostList posts={writing} descriptions />
     <h3 class="blog-subheading">AI 探索</h3>
     <PostList posts={explorations} descriptions />
     <h3 class="blog-subheading">每日新知</h3>
