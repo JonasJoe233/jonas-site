@@ -8,5 +8,8 @@ export function createHomepageLoop(): Promise<{
   readonly cents: number;
   readonly playing: boolean;
   readonly ctx: AudioContext;
+  setReadingDepth(depth: number): void;
+  readonly arrangement: number[];
+  readonly elapsed: number;
   destroy(): Promise<void>;
 }>;

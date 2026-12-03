@@ -1,6 +1,6 @@
 <div id="music-player" class="music-player" transition:persist="jonas-music">
   <button id="music-toggle" class="music-button" type="button" aria-pressed="false" aria-label="播放循环音乐">
-    <span class="music-dot" aria-hidden="true"></span><span id="music-label">声音待启动</span>
+    <span class="music-dot" aria-hidden="true"></span><span id="music-label">开始 · 开启声音</span>
   </button>
   <span class="music-track">JONAS / ENDLESS LOOP</span>
   <span id="music-error" role="status"></span>
@@ -10,24 +10,25 @@
   let loop: Awaited<ReturnType<typeof createHomepageLoop>> | undefined;
   let enabled = false;
   let busy = false;
-  let lastScene = -1;
-  let desired = true;
+  let desired = false;
   let preparing: Promise<void> | undefined;
-  try { desired = localStorage.getItem("jonas-sound") !== "muted"; } catch { /* Defaults to sound on. */ }
   function update() {
     const player = document.querySelector<HTMLElement>("#music-player");
     const toggle = document.querySelector<HTMLButtonElement>("#music-toggle");
     const label = document.querySelector<HTMLElement>("#music-label");
-    if (player) { player.dataset.playing=String(enabled); player.dataset.ready=String(!!loop); }
+    if (player) {
+      player.dataset.playing=String(enabled);
+      player.dataset.ready=String(!!loop);
+    }
     if (toggle) {
       toggle.disabled=busy;
       toggle.setAttribute("aria-pressed",String(enabled));
       toggle.setAttribute("aria-label",enabled?"静音循环音乐":"播放循环音乐");
     }
-    if (label) label.textContent=enabled?"声音开启":desired?"点击页面开启声音":"已静音";
+    if (label) label.textContent=enabled?"声音开启":loop?"继续 · 开启声音":"开始 · 开启声音";
     document.querySelectorAll<HTMLButtonElement>("[data-start-sound]").forEach(button=>{
       button.disabled=busy;
-      button.textContent=busy?"正在唤醒声音…":enabled?"声音已开启 · 开始探索":desired?"进入我的小世界 · 带声音":"开启声音，进入我的小世界";
+      button.textContent=busy?"正在准备配乐…":enabled?"音乐在行进 · 点击暂停":loop?"继续探索 · 开启声音":"开始探索 · 开启声音";
       button.setAttribute("aria-pressed",String(enabled));
     });
     document.documentElement.dataset.music=enabled?"on":"off";
@@ -44,9 +45,9 @@
     })();
     await preparing;
   }
-  async function startSound(automatic=false) {
+  async function startSound() {
+    if(busy)return;
     desired=true;
-    if(!automatic){try { localStorage.setItem("jonas-sound","on"); } catch {}}
     busy=true;update();
     try {
       await prepare();
@@ -66,33 +67,36 @@
   }
   function muteSound(){
     desired=false;enabled=false;loop?.mute(true);
-    try { localStorage.setItem("jonas-sound","muted"); } catch {}
     update();
   }
   document.addEventListener("click",event=>{
     if(!(event.target instanceof Element))return;
-    if(event.target.closest("[data-start-sound]")){void startSound();return;}
+    if(event.target.closest("[data-start-sound]")){enabled?muteSound():void startSound();return;}
     if(event.target.closest("#music-toggle")){enabled?muteSound():void startSound();return;}
-    if(desired&&!enabled)void startSound();
   });
-  document.addEventListener("keydown",event=>{
-    if(desired&&!enabled&&event.key!=="Escape"&&
-      !(event.target instanceof Element&&event.target.closest("#music-toggle,[data-start-sound]")))
-      void startSound();
-  },{passive:true});
-  window.addEventListener("pointermove",event=>{
-    if(!loop||!enabled||event.pointerType==="touch")return;
-    const n=.5-event.clientY/innerHeight,a=Math.abs(n),t=Math.min(1,Math.max(0,(a-.16)/.34));
-    loop.setBend(Math.sign(n)*t*t*(3-2*t)*200,.15);
-    const scene=Math.round(Math.min(1,Math.max(0,event.clientX/innerWidth))*10)/10;
-    if(scene!==lastScene){loop.setScene([1,.1+scene*.65]);lastScene=scene;}
-  },{passive:true});
+  function readingDepth(){
+    const range=document.documentElement.scrollHeight-innerHeight;
+    loop?.setReadingDepth(range>0?scrollY/range:0);
+  }
+  document.addEventListener("scroll",readingDepth,{passive:true});
   document.addEventListener("astro:page-load",()=>{
-    lastScene=-1;
-    if(loop){loop.setBend(0);loop.setScene([1,location.pathname==="/"? .2:.08]);}
+    readingDepth();
     update();
   });
-  window.addEventListener("pagehide",()=>{void loop?.destroy();});
+  const stageNames=["序曲","低音渐入","旋律展开","轻拍流动"];
+  const monitor=setInterval(()=>{
+    if(!loop)return;
+    const player=document.querySelector<HTMLElement>("#music-player");
+    if(player){
+      player.dataset.elapsed=String(Math.floor(loop.elapsed));
+      player.dataset.arrangement=loop.arrangement.map(g=>g.toFixed(3)).join(",");
+    }
+    const caption=document.querySelector("#atmosphere-caption");
+    if(caption){
+      const seconds=loop.elapsed;
+      caption.textContent=enabled?stageNames[seconds<10?0:seconds<24?1:seconds<44?2:3]+" · 配乐随停留慢慢展开":"点击开始，配乐慢慢展开";
+    }
+  },1000);
+  window.addEventListener("pagehide",()=>{clearInterval(monitor);void loop?.destroy();});
   update();
-  if(desired)void startSound(true);
 </script>

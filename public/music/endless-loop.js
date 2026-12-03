@@ -47,9 +47,10 @@ export function wrapTail(ctx, buffer, loopSeconds) {
  * @param {number} [opts.range=200]     max pointer bend in cents
  * @param {number} [opts.deadZone=0.32] share of the screen height with no bend
  * @param {number} [opts.fade=0.33]     crossfade time constant in seconds (Balatro: 1/3)
+ * @param {number} [opts.fadeIn=0]      first-start master volume fade, in seconds
  */
 export async function createEndlessLoop(opts) {
-  const { stems, rate = 1, volume = 0.6, range = 200, deadZone = 0.32, fade = 0.33 } = opts;
+  const { stems, rate = 1, volume = 0.6, range = 200, deadZone = 0.32, fade = 0.33, fadeIn = 0 } = opts;
   const ctx = new AudioContext();
   const master = ctx.createGain();
   master.gain.value = volume;
@@ -67,6 +68,11 @@ export async function createEndlessLoop(opts) {
   function start() {
     if (playing) return ctx.resume();
     const at = ctx.currentTime + 0.1;            // one shared start time = sample-accurate sync
+    if (fadeIn > 0) {
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setValueAtTime(0, ctx.currentTime);
+      master.gain.linearRampToValueAtTime(volume, at + fadeIn);
+    }
     voices = buffers.map((buffer, i) => {
       const src = ctx.createBufferSource();
       src.buffer = buffer; src.loop = true;
