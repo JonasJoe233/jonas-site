@@ -10,11 +10,13 @@ test("Article contract survives YAML and Markdown round trip",()=>{const parsed=
 test("Reviewed articles preserve history, original source and figure metadata",()=>{
   const reviewed={...data,series:"我的文章",author:"Jonas Qiao",editor:"codexCLI",
     dateCaption:"原始记录",updatedDate:"2026-12-03T00:00:00+08:00",
-    originalUrl:"https://github.com/JonasJoe233/jonas-agent-persona",
+    originalUrl:"https://github.com/example/public-writing",
     sourceNote:"依据已审核的原始记录整理。",figure:"/article-figures/context.png",figureAlt:"经验与证据的关系。"};
   assert.deepEqual(parseArticle(formatArticle(reviewed,body)).data,reviewed);
   assert.throws(()=>formatArticle({...reviewed,originalUrl:"http://localhost:4326/private"},body));
   assert.throws(()=>formatArticle({...reviewed,figure:"/Users/private/figure.png"},body));
+  assert.equal(parseArticle(formatArticle({...reviewed,originalUrl:"/posts/context-thesis/"},body)).data.originalUrl,"/posts/context-thesis/");
+  assert.throws(()=>formatArticle({...reviewed,originalUrl:"//private.example/article"},body));
 });
 test("Failed research report cannot pass as a completed article",()=>assert.throws(()=>formatArticle(data,"资料核实受阻。")));
 test("Missing or duplicate sources stop publication",()=>{assert.throws(()=>formatArticle({...data,sources:[data.sources[0]]},body));assert.throws(()=>formatArticle({...data,sources:[data.sources[0],data.sources[0]]},body));});
@@ -43,4 +45,17 @@ test("Same-day exploration does not block daily writing; two daily posts are rej
   assert.equal(checkContent(root),2);
   writeFileSync(join(posts,"2026-12-03-second-daily.md"),formatArticle(data,body));
   assert.throws(()=>checkContent(root),/Duplicate daily article/);
+});
+test("Missing and self-referencing original articles cannot be published",()=>{
+  const root=mkdtempSync(join(tmpdir(),"jonas-original-"));
+  const posts=join(root,"src/content/post");
+  mkdirSync(posts,{recursive:true});mkdirSync(join(root,"src/content/project"),{recursive:true});
+  const writing={...data,series:"我的文章",author:"Jonas Qiao",originalUrl:"/posts/2026-12-03-original/"};
+  writeFileSync(join(posts,"2026-12-03-daily.md"),formatArticle(writing,body));
+  assert.throws(()=>checkContent(root),/Unknown original article/);
+  const {originalUrl,...original}=writing;
+  writeFileSync(join(posts,"2026-12-03-original.md"),formatArticle(original,body));
+  assert.equal(checkContent(root),2);
+  writeFileSync(join(posts,"2026-12-03-original.md"),formatArticle(writing,body));
+  assert.throws(()=>checkContent(root),/points to itself/);
 });

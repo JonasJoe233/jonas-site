@@ -12,7 +12,7 @@ const post = defineCollection({
     editor: z.string().optional(),
     dateCaption: z.string().optional(),
     updatedDate: z.coerce.date().optional(),
-    originalUrl: z.url().optional(),
+    originalUrl: z.union([z.url(),z.string().regex(/^\/posts\/[a-z0-9-]+\/$/)]).optional(),
     sourceNote: z.string().optional(),
     figure: z.string().optional(),
     figureAlt: z.string().optional(),

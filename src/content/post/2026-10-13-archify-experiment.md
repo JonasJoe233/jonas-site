@@ -15,8 +15,6 @@ figureAlt: 保留模型的语义与版式自由，把确定性约束交给代码
 sources:
   - title: archify：当次试验对象
     url: https://github.com/tt-a1i/archify
-  - title: arch-diagram：经验回流后的公开工具
-    url: https://github.com/JonasJoe233/claude-skill-svg-arch-diagram
 ---
 
 文字挤出框，连线穿过标题。让 Agent 再检查一遍，它有时还是看不出来。用 AI 画图，这些小错会反复拖住交付。

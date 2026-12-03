@@ -19,6 +19,7 @@ npm run dev
 npm run test
 npm run check
 npm run build
+npm run check:links
 npm run preview
 ```
 
@@ -40,6 +41,11 @@ BLOG 分为「我的文章」「AI 探索」「每日新知」。
 构建前检查日期、来源、长度及重复文章。
 正文拒绝 HTML、脚本、嵌入资源与凭证样式文本。
 搜索由 Pagefind 生成。文章通过 RSS 订阅。
+
+发布前用 `npm run check:links` 检查构建结果。
+检查站内路由、锚点及 GitHub 仓库的匿名可读性。
+仓库改名后使用当前地址，私有来源不作为公开阅读入口。
+外部论文和机构页面还需核对标题及内容。
 
 ## Cloudflare
 

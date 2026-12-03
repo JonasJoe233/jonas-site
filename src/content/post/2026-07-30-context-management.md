@@ -8,15 +8,13 @@ author: Jonas Qiao
 editor: codexCLI
 series: 我的文章
 tags: [上下文管理, 方法论]
-projects: []
-originalUrl: https://github.com/JonasJoe233/jonas-agent-persona/blob/main/references/methodology/context_thesis.md
+projects: [agent-knowhow]
+originalUrl: /posts/2026-07-30-context-thesis/
 figure: /article-figures/context.png
 figureAlt: 原始记录保留证据，知识页合并判断，执行规则控制加载。
 sources:
-  - title: Jonas Qiao：上下文判断原文
-    url: https://github.com/JonasJoe233/jonas-agent-persona/blob/main/references/methodology/context_thesis.md
-  - title: skill-creator：从判断到公开实现
-    url: https://github.com/JonasJoe233/skill-creator
+  - title: Agent Knowhow：从判断到公开实现
+    url: https://github.com/JonasJoe233/agent-knowhow
 ---
 
 换了一个 Agent，又要解释一遍背景。过了几周，同一个错误还要再纠正一次。用得越久，我越不愿意把时间花在这里。
@@ -47,7 +45,7 @@ sources:
 
 ## 原始记录、知识页、规则，各存一件事
 
-我做 skill-creator 时，把材料分成三类。
+我做 Agent Knowhow 时，把材料分成三类。
 
 原始记录保存当时的要求、结果和证据。知识页把多次实践放在一起，更新当前结论。规则只留下下一次执行必须遵守的要求。
 

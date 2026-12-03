@@ -11,6 +11,7 @@
     "build": "node scripts/check-content.mjs && astro build && pagefind --site dist",
     "preview": "astro preview --host 127.0.0.1",
     "check": "astro check",
+    "check:links": "node scripts/audit-links.mjs",
     "test": "node --test tests/*.test.mjs",
     "deploy": "wrangler deploy",
     "daily": "python3 scripts/daily.py"

@@ -3,8 +3,8 @@ import "../styles/global.css";
 import { site, nav } from "../site";
 import Music from "../components/Music.astro";
 import { ClientRouter } from "astro:transitions";
-interface Props { title?: string; description?: string; article?: boolean }
-const { title, description = site.description, article = false } = Astro.props;
+interface Props { title?: string; description?: string; article?: boolean; noindex?: boolean }
+const { title, description = site.description, article = false, noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url);
 ---
 <!doctype html>
@@ -15,7 +15,7 @@ const canonical = new URL(Astro.url.pathname, site.url);
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{title ? `${title} · ${site.name}` : `${site.name} · 阅读与探索`}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="alternate" type="application/rss+xml" title="Jonas BLOG" href="/rss.xml" />
     <meta property="og:title" content={title || site.name} />

@@ -4,10 +4,12 @@ import matter from "gray-matter";
 import { z } from "zod";
 
 const safeUrl = z.url().refine(value => {
+  if(!URL.canParse(value))return false;
   const url = new URL(value);
   return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password &&
     !["localhost","127.0.0.1","0.0.0.0","::1","[::1]"].includes(url.hostname);
 }, "Use a public HTTP(S) source");
+const localArticleUrl = z.string().regex(/^\/posts\/[a-z0-9-]+\/$/);
 export const metadataSchema = z.object({
   title:z.string().min(1).max(80),
   description:z.string().min(1).max(180),
@@ -16,7 +18,7 @@ export const metadataSchema = z.object({
   editor:z.string().min(1).optional(),
   dateCaption:z.string().min(1).optional(),
   updatedDate:z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/).optional(),
-  originalUrl:safeUrl.optional(),
+  originalUrl:z.union([safeUrl,localArticleUrl]).optional(),
   sourceNote:z.string().optional(),
   figure:z.string().regex(/^\/article-figures\/[a-z0-9-]+\.png$/).optional(),
   figureAlt:z.string().min(1).optional(),
@@ -69,6 +71,7 @@ export function checkContent(root) {
   const dates=new Set();
   let count=0;
   const projects=new Set(readdirSync(join(root,"src/content/project")).map(name=>name.replace(/\.md$/,"")));
+  const posts=new Set(articleFiles(root).map(name=>name.replace(/\.md$/,"")));
   for(const name of articleFiles(root)) {
     const parsed=parseArticle(readFileSync(join(root,"src/content/post",name),"utf8"));
     const day=parsed.data.publishDate.slice(0,10);
@@ -78,6 +81,11 @@ export function checkContent(root) {
     if(daily)dates.add(day);
     count++;
     for(const project of parsed.data.projects)if(!projects.has(project))throw new Error(`Unknown project: ${project}`);
+    if(parsed.data.originalUrl?.startsWith("/")){
+      const original=parsed.data.originalUrl.split("/")[2];
+      if(!posts.has(original))throw new Error(`Unknown original article: ${original}`);
+      if(name===original+".md")throw new Error(`Original article points to itself: ${original}`);
+    }
   }
   return count;
 }
