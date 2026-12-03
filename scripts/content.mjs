@@ -13,6 +13,13 @@ export const metadataSchema = z.object({
   description:z.string().min(1).max(180),
   publishDate:z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/),
   author:z.string().min(1),
+  editor:z.string().min(1).optional(),
+  dateCaption:z.string().min(1).optional(),
+  updatedDate:z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/).optional(),
+  originalUrl:safeUrl.optional(),
+  sourceNote:z.string().optional(),
+  figure:z.string().regex(/^\/article-figures\/[a-z0-9-]+\.png$/).optional(),
+  figureAlt:z.string().min(1).optional(),
   series:z.enum(["我的文章","AI 探索","每日新知"]),
   tags:z.array(z.string().min(1).max(20)).min(1).max(6),
   projects:z.array(z.string().regex(/^[a-z0-9-]+$/)).default([]),
@@ -46,9 +53,11 @@ export function parseArticle(text) {
   const daily=data.series==="每日新知";
   if(daily&&data.author!=="codexCLI")throw new Error("Daily articles require the actual generation agent");
   const count=validateBody(parsed.content,{minimum:daily?800:40,maximum:daily?1800:50000});
-  const date=new Date(data.publishDate);
-  if(!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==data.publishDate.slice(0,10))
-    throw new Error("Invalid publication date");
+  for(const value of [data.publishDate,data.updatedDate].filter(Boolean)){
+    const date=new Date(value);
+    const localDate=Number.isFinite(date.valueOf())?new Date(date.valueOf()+8*60*60*1000).toISOString().slice(0,19):null;
+    if(localDate!==value.slice(0,19))throw new Error("Invalid publication date");
+  }
   const urls=new Set(data.sources.map(s=>s.url));
   if(daily&&urls.size<2)throw new Error("At least two distinct sources are required");
   return {data,body:parsed.content,count};
