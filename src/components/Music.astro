@@ -1,36 +1,71 @@
-<button id="music-toggle" class="music-button" type="button" aria-pressed="false" aria-label="播放循环音乐">
-  <span class="music-dot" aria-hidden="true"></span><span id="music-label">播放音乐</span>
-</button>
+<div id="music-player" class="music-player" transition:persist="jonas-music">
+  <button id="music-toggle" class="music-button" type="button" aria-pressed="false" aria-label="播放循环音乐">
+    <span class="music-dot" aria-hidden="true"></span><span id="music-label">声音关闭</span>
+  </button>
+  <span class="music-track">JONAS / ENDLESS LOOP</span>
+  <span id="music-error" role="status"></span>
+</div>
 <script>
-  const button = document.querySelector<HTMLButtonElement>("#music-toggle");
-  const label = document.querySelector<HTMLElement>("#music-label");
-  let loop: { start(): Promise<void>; mute(on: boolean): void; followPointer(): void; destroy(): Promise<void> } | undefined;
+  import type { createHomepageLoop } from "/music/homepage.js";
+  let loop: Awaited<ReturnType<typeof createHomepageLoop>> | undefined;
   let enabled = false;
-  button?.addEventListener("click", async () => {
-    button.disabled = true;
+  let busy = false;
+  let lastScene = -1;
+  function update() {
+    const player = document.querySelector<HTMLElement>("#music-player");
+    const toggle = document.querySelector<HTMLButtonElement>("#music-toggle");
+    const label = document.querySelector<HTMLElement>("#music-label");
+    if (player) { player.dataset.playing=String(enabled); player.dataset.ready=String(!!loop); }
+    if (toggle) {
+      toggle.disabled=busy;
+      toggle.setAttribute("aria-pressed",String(enabled));
+      toggle.setAttribute("aria-label",enabled?"静音循环音乐":"播放循环音乐");
+    }
+    if (label) label.textContent=enabled?"声音开启":"声音关闭";
+    document.querySelectorAll<HTMLButtonElement>("[data-start-sound]").forEach(button=>{
+      button.disabled=busy;
+      button.textContent=busy?"正在唤醒声音…":enabled?"声音已开启 · 点击静音":"开启声音，进入我的小世界";
+      button.setAttribute("aria-pressed",String(enabled));
+    });
+    document.documentElement.dataset.music=enabled?"on":"off";
+  }
+  async function toggleSound() {
+    if(busy)return;
+    busy=true;update();
     try {
       if (!loop) {
-        // Load and synthesize only after a deliberate user gesture.
         const { createHomepageLoop } = await import(/* @vite-ignore */ "/music/homepage.js");
         loop = await createHomepageLoop();
-        if (!loop) throw new Error("Audio unavailable");
         await loop.start();
-        if (matchMedia("(pointer:fine)").matches) loop.followPointer();
+        if(document.hidden)await loop.ctx.suspend();
         enabled = true;
       } else {
         enabled = !enabled;
         loop.mute(!enabled);
+        if(enabled&&!document.hidden)await loop.start();
       }
-      button.setAttribute("aria-pressed", String(enabled));
-      button.setAttribute("aria-label", enabled ? "静音循环音乐" : "播放循环音乐");
-      if (label) label.textContent = enabled ? "音乐已开启" : "播放音乐";
+      const error=document.querySelector("#music-error");if(error)error.textContent="";
     } catch {
-      if (label) label.textContent = "声音暂不可用";
       enabled = false;
-      button.setAttribute("aria-pressed", "false");
-    } finally {
-      button.disabled = false;
-    }
+      if(loop){await loop.destroy();loop=undefined;}
+      const error=document.querySelector("#music-error");if(error)error.textContent="声音暂不可用，可以继续浏览。";
+    } finally {busy=false;update();}
+  }
+  document.addEventListener("click",event=>{
+    if(event.target instanceof Element&&event.target.closest("#music-toggle,[data-start-sound]"))void toggleSound();
   });
-  window.addEventListener("pagehide", () => { void loop?.destroy(); });
+  window.addEventListener("pointermove",event=>{
+    if(!loop||!enabled||event.pointerType==="touch")return;
+    const n=.5-event.clientY/innerHeight,a=Math.abs(n),t=Math.min(1,Math.max(0,(a-.16)/.34));
+    loop.setBend(Math.sign(n)*t*t*(3-2*t)*200,.15);
+    const scene=Math.round(Math.min(1,Math.max(0,event.clientX/innerWidth))*10)/10;
+    if(scene!==lastScene){loop.setScene([1,.1+scene*.65]);lastScene=scene;}
+  },{passive:true});
+  document.addEventListener("astro:page-load",()=>{
+    lastScene=-1;
+    if(loop){loop.setBend(0);loop.setScene([1,location.pathname==="/"? .2:.08]);}
+    update();
+  });
+  window.addEventListener("pagehide",()=>{void loop?.destroy();});
+  update();
 </script>

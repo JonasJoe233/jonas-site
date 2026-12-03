@@ -6,7 +6,7 @@ import Base from "../layouts/Base.astro";
   <div id="search"></div><p id="search-fallback" class="post-description">搜索索引加载中。你也可以<a class="text-link" href="/posts/">浏览全部文章</a>。</p>
   <link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
   <script is:inline src="/pagefind/pagefind-ui.js"></script>
-  <script is:inline>
+  <script is:inline data-astro-rerun>
     if (window.PagefindUI) {
       new PagefindUI({element:"#search",showSubResults:true,showImages:false,translations:{placeholder:"搜索文章",zero_results:"没有找到 [SEARCH_TERM]",clear_search:"清除",load_more:"加载更多",searching:"搜索中",one_result:"找到 [COUNT] 篇文章",many_results:"找到 [COUNT] 篇文章"}});
       document.getElementById("search-fallback").hidden=true;

@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import { site, nav } from "../site";
 import Music from "../components/Music.astro";
+import { ClientRouter } from "astro:transitions";
 interface Props { title?: string; description?: string; article?: boolean }
 const { title, description = site.description, article = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url);
@@ -9,6 +10,7 @@ const canonical = new URL(Astro.url.pathname, site.url);
 <!doctype html>
 <html lang="zh-CN">
   <head>
+    <ClientRouter />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{title ? `${title} · ${site.name}` : `${site.name} · 阅读与探索`}</title>
@@ -47,11 +49,12 @@ const canonical = new URL(Astro.url.pathname, site.url);
       <footer class="footer">
         <span>© {new Date().getFullYear()} Jonas Qiao</span>
         <div class="footer-links"><a href="/rss.xml">RSS</a><a href={site.repository}>源码 ↗</a><a href="https://github.com/chrismwilliams/astro-theme-cactus">Cactus</a></div>
-        <Music />
       </footer>
     </div>
+    <Music />
     <script>
-      document.querySelector("#theme-toggle")?.addEventListener("click", () => {
+      document.addEventListener("click", event => {
+        if (!(event.target instanceof Element) || !event.target.closest("#theme-toggle")) return;
         const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
         document.documentElement.dataset.theme = next;
         try { localStorage.setItem("jonas-theme", next); } catch { /* Theme still works without storage. */ }

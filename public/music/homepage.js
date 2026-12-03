@@ -25,8 +25,13 @@ export async function createHomepageLoop() {
   const chords = [[57,60,64],[53,57,60],[48,55,64],[55,59,62]];
   const pad = await render(ctx => chords.forEach((chord,i) =>
     chord.forEach(midi => tone(ctx,i*4*beat,hz(midi),4*beat+1.5,"triangle",0.06))));
+  const notes = [69,72,74,76,79,81];
+  const sparkle = await render(ctx => {
+    for (let i=0;i<32;i++)
+      tone(ctx,i*beat/2,hz(notes[(i*5)%6]+12),0.7,"sine",0.025);
+  });
   return createEndlessLoop({
-    stems: [{buffer:pad,loopSeconds:duration}],
-    rate:0.9,volume:0.32,range:75,deadZone:0.4,
+    stems: [{buffer:pad,loopSeconds:duration},{buffer:sparkle,loopSeconds:duration,gain:0.15}],
+    rate:0.9,volume:0.28,range:200,deadZone:0.32,
   });
 }
