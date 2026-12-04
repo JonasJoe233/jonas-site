@@ -11,7 +11,7 @@ const local=join(root,".local");mkdirSync(local,{recursive:true});
 const statePath=join(local,`publication-${day}.json`);
 const state=existsSync(statePath)?JSON.parse(readFileSync(statePath,"utf8")):{day};
 const event=(status,extra={})=>{
- if(status!=="failed")delete state.reason;
+ if(status!=="failed"){delete state.reason;delete state.failedStage;}
  Object.assign(state,{status,...extra,updatedAt:new Date().toISOString()});
  writeFileSync(statePath,JSON.stringify(state,null,2)+"\n");
  console.log(JSON.stringify({day,status,...extra}));
@@ -20,7 +20,12 @@ function run(command,args,{input,log,allowFailure=false,timeout=600000}={}) {
  const result=spawnSync(command,args,{cwd:root,input,encoding:"utf8",timeout,maxBuffer:16*1024*1024,env:process.env});
  if(log)appendFileSync(log,(result.stdout||"")+(result.stderr||""));
  if(result.error)throw result.error;
- if(result.status!==0&&!allowFailure)throw new Error(`${command} ${args[0]||""} failed (${result.status})${log?" — see local log":""}`);
+ if(result.status!==0&&!allowFailure){
+  const detail=(result.stderr||result.stdout||"").trim().split("\n").slice(-5).join("\n")
+   .replace(/https?:\/\/[^\s/@]+:[^\s/@]+@/g,"https://[redacted]@")
+   .replace(/(?:gh[pousr]_[A-Za-z0-9_]+|sk-[A-Za-z0-9_-]{12,})/g,"[redacted]").slice(0,1000);
+  throw new Error(`${command} ${args[0]||""} failed (${result.status})${detail?": "+detail:""}`);
+ }
  return result;
 }
 function git(...args){return run("git",args,{log:join(local,`git-${day}.log`)}).stdout.trim();}
@@ -89,4 +94,4 @@ async function main(){
  event("published",{head,url:articleUrl});
  if(process.platform==="darwin")run("open",[articleUrl],{allowFailure:true});
 }
-try{await main();}catch(error){event("failed",{reason:error.message});process.exitCode=1;}
+try{await main();}catch(error){event("failed",{failedStage:state.status,reason:error.message});process.exitCode=1;}
