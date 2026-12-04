@@ -11,6 +11,7 @@ const local=join(root,".local");mkdirSync(local,{recursive:true});
 const statePath=join(local,`publication-${day}.json`);
 const state=existsSync(statePath)?JSON.parse(readFileSync(statePath,"utf8")):{day};
 const event=(status,extra={})=>{
+ if(status!=="failed")delete state.reason;
  Object.assign(state,{status,...extra,updatedAt:new Date().toISOString()});
  writeFileSync(statePath,JSON.stringify(state,null,2)+"\n");
  console.log(JSON.stringify({day,status,...extra}));
