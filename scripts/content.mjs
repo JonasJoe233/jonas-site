@@ -14,6 +14,7 @@ export const metadataSchema = z.object({
   title:z.string().min(1).max(80),
   description:z.string().min(1).max(180),
   publishDate:z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/),
+  routeDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   author:z.string().min(1),
   editor:z.string().min(1).optional(),
   dateCaption:z.string().min(1).optional(),
@@ -22,6 +23,7 @@ export const metadataSchema = z.object({
   sourceNote:z.string().optional(),
   figure:z.string().regex(/^\/article-figures\/[a-z0-9-]+\.png$/).optional(),
   figureAlt:z.string().min(1).optional(),
+  figures:z.array(z.object({src:z.string().regex(/^\/article-figures\/[a-z0-9-]+\.png$/),alt:z.string().min(1)})).optional(),
   series:z.enum(["我的文章","AI 探索","每日新知"]),
   tags:z.array(z.string().min(1).max(20)).min(1).max(6),
   projects:z.array(z.string().regex(/^[a-z0-9-]+$/)).default([]),
@@ -46,6 +48,7 @@ export function validateBody(body, {minimum=800,maximum=1800}={}) {
   if(count<minimum||count>maximum)throw new Error(`Article length ${count} is outside ${minimum}–${maximum}`);
   if(/<[A-Za-z/!][^>]*>|!\[|javascript:|data:|file:\/\/|\/Users\/|sk-[A-Za-z0-9_-]{12}/i.test(body))
     throw new Error("Article must contain text Markdown without HTML, embedded assets or secrets");
+  if(/[]/u.test(body))throw new Error("Article contains internal tool citation markers");
   return count;
 }
 export function parseArticle(text) {
@@ -77,7 +80,8 @@ export function checkContent(root) {
     const day=parsed.data.publishDate.slice(0,10);
     const daily=parsed.data.series==="每日新知";
     if(daily&&dates.has(day))throw new Error(`Duplicate daily article: ${day}`);
-    if(!name.startsWith(day+"-"))throw new Error(`Filename date mismatch: ${name}`);
+    if(daily&&parsed.data.routeDate)throw new Error("Daily articles cannot override their route date");
+    if(!name.startsWith((parsed.data.routeDate||day)+"-"))throw new Error(`Filename date mismatch: ${name}`);
     if(daily)dates.add(day);
     count++;
     for(const project of parsed.data.projects)if(!projects.has(project))throw new Error(`Unknown project: ${project}`);

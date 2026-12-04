@@ -53,6 +53,19 @@ export async function auditLinks(root) {
       headers:{"User-Agent":"Jonas-public-links-audit"},signal:AbortSignal.timeout(20000),
     });
     const data=await response.json();
+    if(response.status===403&&response.headers.get("x-ratelimit-remaining")==="0"){
+      const publicPage=await fetch(`https://github.com/${name}`,{signal:AbortSignal.timeout(20000)});
+      const html=await publicPage.text();
+      const title=html.match(/<title>(.*?)<\/title>/s)?.[1]||"";
+      const finalName=new URL(publicPage.url).pathname.split("/").filter(Boolean).slice(0,2).join("/");
+      repositories.push({name,status:publicPage.status,canonical:finalName,verification:"anonymous web page; API rate limited"});
+      if(!publicPage.ok||!title.toLowerCase().includes(`github - ${finalName.toLowerCase()}`)){
+        issues.push({href,error:"Public repository verification incomplete after API rate limit"});
+      }else if(finalName.toLowerCase()!==name.toLowerCase()){
+        issues.push({href,error:`Use current repository name: ${finalName}`});
+      }
+      continue;
+    }
     repositories.push({name,status:response.status,canonical:data.full_name});
     if(!response.ok||data.private!==false)issues.push({href,error:`Repository is not anonymously readable (${response.status})`});
     else if(data.full_name.toLowerCase()!==name.toLowerCase())issues.push({href,error:`Use current repository name: ${data.full_name}`});

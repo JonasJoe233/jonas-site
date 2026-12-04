@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } fr
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { articleFiles, checkContent, parseArticle, generatedSchema, validateBody, formatArticle } from "./content.mjs";
+import { normalizeGeneratedArticle } from "./generated-article.mjs";
 
 const root=resolve(fileURLToPath(new URL("..",import.meta.url)));
 const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -21,7 +22,7 @@ function run(command,args,{input,log,allowFailure=false,timeout=600000}={}) {
  if(result.status!==0&&!allowFailure)throw new Error(`${command} ${args[0]||""} failed (${result.status})${log?" — see local log":""}`);
  return result;
 }
-function git(...args){return run("git",args).stdout.trim();}
+function git(...args){return run("git",args,{log:join(local,`git-${day}.log`)}).stdout.trim();}
 async function main(){
  checkContent(root);
  if(process.argv.includes("--check")){
@@ -34,7 +35,7 @@ async function main(){
   const output=join(local,`generated-${day}.json`),log=join(local,`generation-${day}.log`);
   event("generating");
   run(process.env.CODEX_BIN||"codex",["--search","-a","never","exec","-s","workspace-write","-c","sandbox_workspace_write.network_access=true","--skip-git-repo-check","-C",root,"--output-schema",join(root,"scripts/article.schema.json"),"-o",output,"-"],{input:prompt+`\n日期：${day}\n近 30 篇标题：\n`+history.join("\n"),log,timeout:1800000});
-  const generated=generatedSchema.parse(JSON.parse(readFileSync(output,"utf8")));
+  const generated=generatedSchema.parse(normalizeGeneratedArticle(JSON.parse(readFileSync(output,"utf8"))));
   validateBody(generated.body,{minimum:1000,maximum:1600});
   name=`${day}-${generated.slug}.md`;
   const metadata={title:generated.title,description:generated.description,publishDate:`${day}T13:00:00+08:00`,author:"codexCLI",series:"每日新知",tags:generated.tags,projects:generated.projects,sources:generated.sources};

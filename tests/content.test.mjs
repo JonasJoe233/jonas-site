@@ -59,3 +59,13 @@ test("Missing and self-referencing original articles cannot be published",()=>{
   writeFileSync(join(posts,"2026-12-03-original.md"),formatArticle(writing,body));
   assert.throws(()=>checkContent(root),/points to itself/);
 });
+test("Historical articles preserve old routes while daily articles must use the generation date",()=>{
+  const root=mkdtempSync(join(tmpdir(),"jonas-historical-"));
+  const posts=join(root,"src/content/post");
+  mkdirSync(posts,{recursive:true});mkdirSync(join(root,"src/content/project"),{recursive:true});
+  const article={...data,series:"AI 探索",publishDate:"2026-11-04T00:00:00+08:00",routeDate:"2026-12-03"};
+  writeFileSync(join(posts,"2026-12-03-rake.md"),formatArticle(article,body));
+  assert.equal(checkContent(root),1);
+  writeFileSync(join(posts,"2026-12-03-rake.md"),formatArticle({...article,series:"每日新知"},body));
+  assert.throws(()=>checkContent(root),/cannot override/);
+});
