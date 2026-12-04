@@ -1,0 +1,121 @@
+<canvas id="paper-texture" class="paper-texture" aria-hidden="true" transition:persist="paper-texture"></canvas>
+<script>
+  type Interaction = {x:number;y:number;bend:number;enabled:boolean};
+  const canvas=document.querySelector<HTMLCanvasElement>("#paper-texture");
+  const ctx=canvas?.getContext("2d");
+  if(canvas&&ctx){
+    let width=0,height=0,last=0,clock=0,frame=0;
+    let x=.5,y=.5,bend=0,active=false,shown=true,ink="";
+    const reduced=matchMedia("(prefers-reduced-motion:reduce)");
+    const trails:{x:number;y:number;dx:number;dy:number;age:number}[]=[];
+    let previousX=.5,previousY=.5;
+    let touchX=.5,touchY=.5,previousScroll=scrollY;
+    const resize=()=>{
+      width=innerWidth;height=innerHeight;
+      const scale=Math.min(1.5,devicePixelRatio||1);
+      canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+      ctx.setTransform(scale,0,0,scale,0,0);
+      ink=getComputedStyle(document.documentElement).getPropertyValue("--link").trim();
+    };
+    const interaction=(event:Event)=>{
+      const d=(event as CustomEvent<Interaction>).detail;
+      const dx=d.x-previousX,dy=d.y-previousY;
+      if(Math.hypot(dx,dy)>.002&&d.enabled&&!reduced.matches){
+        trails.push({x:d.x,y:d.y,dx:Math.max(-.04,Math.min(.04,dx)),dy:Math.max(-.04,Math.min(.04,dy)),age:0});
+        if(trails.length>22)trails.shift();
+      }
+      previousX=d.x;previousY=d.y;x=d.x;y=d.y;bend=d.bend;active=d.enabled;
+    };
+    const touch=(event:PointerEvent)=>{
+      if(event.pointerType!=="touch"||reduced.matches)return;
+      const nx=event.clientX/innerWidth,ny=event.clientY/innerHeight;
+      if(event.type==="pointerdown"){touchX=nx;touchY=ny;return;}
+      trails.push({x:nx,y:ny,dx:Math.max(-.04,Math.min(.04,nx-touchX)),dy:Math.max(-.04,Math.min(.04,ny-touchY)),age:0});
+      if(trails.length>22)trails.shift();
+      touchX=nx;touchY=ny;
+    };
+    const scroll=()=>{
+      const delta=scrollY-previousScroll;previousScroll=scrollY;
+      if(innerWidth>=700||reduced.matches||Math.abs(delta)<1)return;
+      for(const edge of [.06,.94])trails.push({x:edge,y:touchY,dx:0,dy:Math.max(-.04,Math.min(.04,-delta/innerHeight)),age:0});
+      while(trails.length>22)trails.shift();
+    };
+    const draw=(now:number)=>{
+      frame=requestAnimationFrame(draw);
+      if(document.hidden||!shown)return;
+      const dt=Math.min(.05,(now-last)/1000||.016);
+      if(now-last<32)return;
+      last=now;
+      if(!reduced.matches)clock+=dt;
+      trails.forEach(t=>t.age+=dt);
+      while(trails.length&&trails[0].age>3.5)trails.shift();
+      const content=document.querySelector(".shell")?.getBoundingClientRect();
+      const left=content?.left??width*.2,right=content?.right??width*.8;
+      const mobile=width<700;
+      const protectedRects=[...document.querySelectorAll<HTMLElement>(".shell h1,.shell h2,.shell h3,.shell p,.shell a,.shell time,.shell small,.post-meta")]
+        .flatMap(element=>[...element.getClientRects()])
+        .filter(r=>r.width>0&&r.bottom>=0&&r.top<height);
+      ctx.clearRect(0,0,width,height);
+      ctx.fillStyle=ink;
+      const pitch=active&&!reduced.matches?bend/200:0;
+      const gap=mobile?10:11;
+      let drawn=0;
+      for(let py=0;py<height;py+=gap)for(let px=0;px<width;px+=gap){
+        // Continuous texture: softly lower contrast near text without cutting a column out.
+        let proximity=0;
+        for(const r of protectedRects){
+          const dx=Math.max(r.left-px,0,px-r.right);
+          const dy=Math.max(r.top-py,0,py-r.bottom);
+          proximity=Math.max(proximity,Math.exp(-(dx*dx/900+dy*dy/256)));
+        }
+        const mask=1-proximity*.55;
+        let u=px/width,v=py/height,warpX=0,warpY=0;
+        const local=Math.exp(-((u-x)**2*8+(v-y)**2*7));
+        warpY=pitch*.045*local;
+        warpX=Math.sin(v*9+clock*.2)*pitch*.02*local;
+        for(const trail of trails){
+          const distance=(u-trail.x)**2*14+(v-trail.y)**2*12;
+          const weight=Math.exp(-distance)*Math.exp(-trail.age*.95);
+          warpX+=trail.dx*weight*3.4;
+          warpY+=trail.dy*weight*3.4;
+        }
+        u+=warpX;v+=warpY;
+        const field=Math.sin(u*13+v*6+Math.sin(v*7+clock*.08)*1.8)
+          +Math.cos(u*7-v*11-clock*.06)
+          +Math.sin(u*4+v*18)*.45;
+        const line=Math.pow(Math.max(0,1-Math.abs(field)/.6),1.3);
+        ctx.globalAlpha=mask*(.025+line*.23);
+        ctx.beginPath();
+        ctx.arc(px+warpX*width*.16,py+warpY*height*.16,.5+line*.8,0,Math.PI*2);
+        ctx.fill();
+        drawn++;
+      }
+      ctx.globalAlpha=1;
+      canvas.dataset.bend=bend.toFixed(2);
+      canvas.dataset.trails=String(trails.length);
+      canvas.dataset.maskLeft=String(Math.round(left));
+      canvas.dataset.maskRight=String(Math.round(right));
+      canvas.dataset.drawnPoints=String(drawn);
+      canvas.dataset.mobile=String(mobile);
+    };
+    resize();
+    window.addEventListener("resize",resize);
+    window.addEventListener("jonas:interaction",interaction);
+    window.addEventListener("pointerdown",touch,{passive:true});
+    window.addEventListener("pointermove",touch,{passive:true});
+    window.addEventListener("scroll",scroll,{passive:true});
+    document.addEventListener("astro:after-swap",resize);
+    const theme=new MutationObserver(resize);
+    theme.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+    frame=requestAnimationFrame(draw);
+    window.addEventListener("pagehide",()=>{
+      cancelAnimationFrame(frame);theme.disconnect();
+      window.removeEventListener("resize",resize);
+      window.removeEventListener("jonas:interaction",interaction);
+      window.removeEventListener("pointerdown",touch);
+      window.removeEventListener("pointermove",touch);
+      window.removeEventListener("scroll",scroll);
+      document.removeEventListener("astro:after-swap",resize);
+    },{once:true});
+  }
+</script>

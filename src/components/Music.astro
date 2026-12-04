@@ -7,14 +7,12 @@
 </div>
 <script>
   import type { createHomepageLoop } from "/music/homepage.js";
-  import { homepagePointerBend, POINTER_RETURN_MS, SCROLL_QUIET_MS } from "../../public/music/interaction.js";
+  import { homepagePointerBend } from "../../public/music/interaction.js";
   let loop: Awaited<ReturnType<typeof createHomepageLoop>> | undefined;
   let enabled = false;
   let busy = false;
   let desired = false;
   let entered = false;
-  let scrollUntil = 0;
-  let bendReset: ReturnType<typeof setTimeout> | undefined;
   let preparing: Promise<void> | undefined;
   function update() {
     const player = document.querySelector<HTMLElement>("#music-player");
@@ -43,6 +41,7 @@
       element.inert=!!entrance&&!entered;
     });
     document.documentElement.dataset.music=enabled?"on":"off";
+    window.dispatchEvent(new CustomEvent("jonas:music-state",{detail:{enabled}}));
   }
   async function prepare() {
     if (loop) return;
@@ -90,24 +89,27 @@
     const range=document.documentElement.scrollHeight-innerHeight;
     loop?.setReadingDepth(range>0?scrollY/range:0);
   }
-  function resetBend(){clearTimeout(bendReset);loop?.setBend(0,.2);}
-  document.addEventListener("scroll",()=>{scrollUntil=performance.now()+SCROLL_QUIET_MS;resetBend();readingDepth();},{passive:true});
-  window.addEventListener("wheel",()=>{scrollUntil=performance.now()+SCROLL_QUIET_MS;resetBend();},{passive:true});
+  let targetBend=0,currentBend=0,animation=0,lastFrame=0;
+  let pointerX=.5,pointerY=.5;
+  function resetBend(){targetBend=0;}
+  document.addEventListener("scroll",readingDepth,{passive:true});
   window.addEventListener("pointermove",event=>{
-    if(!loop||!enabled||event.pointerType!=="mouse"||location.pathname!=="/"||performance.now()<scrollUntil)return;
-    if(event.target instanceof Element&&event.target.closest(".header,.music-player")){resetBend();return;}
-    loop.setBend(homepagePointerBend(event.clientY,innerHeight),.12);
-    const player=document.querySelector<HTMLElement>("#music-player");
-    if(player)player.dataset.pointerBend=String(Math.round(homepagePointerBend(event.clientY,innerHeight)));
-    clearTimeout(bendReset);bendReset=setTimeout(resetBend,POINTER_RETURN_MS);
+    if(event.pointerType!=="mouse")return;
+    pointerX=event.clientX/innerWidth;pointerY=event.clientY/innerHeight;
+    targetBend=homepagePointerBend(event.clientY,innerHeight);
   },{passive:true});
   document.addEventListener("pointerleave",resetBend);
   window.addEventListener("blur",resetBend);
-  document.addEventListener("astro:page-load",()=>{
-    resetBend();
-    readingDepth();
-    update();
-  });
+  document.addEventListener("astro:page-load",()=>{readingDepth();update();});
+  function animateInteraction(now:number){
+    const delta=Math.min(80,lastFrame?now-lastFrame:16);lastFrame=now;
+    currentBend+=(targetBend-currentBend)*(1-Math.exp(-delta/95));
+    if(Math.abs(targetBend-currentBend)<.05)currentBend=targetBend;
+    if(loop&&enabled)loop.setBend(currentBend,.05);
+    window.dispatchEvent(new CustomEvent("jonas:interaction",{detail:{x:pointerX,y:pointerY,bend:enabled?currentBend:0,enabled}}));
+    animation=requestAnimationFrame(animateInteraction);
+  }
+  animation=requestAnimationFrame(animateInteraction);
   const stageNames=["序曲","低音渐入","旋律展开","轻拍流动"];
   const monitor=setInterval(()=>{
     if(!loop)return;
@@ -122,6 +124,6 @@
       caption.textContent=enabled?stageNames[seconds<10?0:seconds<24?1:seconds<44?2:3]+" · 配乐随停留慢慢展开":"点击开始，配乐慢慢展开";
     }
   },1000);
-  window.addEventListener("pagehide",()=>{clearTimeout(bendReset);clearInterval(monitor);void loop?.destroy();});
+  window.addEventListener("pagehide",()=>{cancelAnimationFrame(animation);clearInterval(monitor);void loop?.destroy();});
   update();
 </script>

@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import { site, nav } from "../site";
 import Music from "../components/Music.astro";
+import PaperTexture from "../components/PaperTexture.astro";
 import { ClientRouter } from "astro:transitions";
 interface Props { title?: string; description?: string; article?: boolean; noindex?: boolean }
 const { title, description = site.description, article = false, noindex = false } = Astro.props;
@@ -33,6 +34,7 @@ const canonical = new URL(Astro.url.pathname, site.url);
     </script>
   </head>
   <body>
+    <PaperTexture />
     <a class="skip" href="#main">跳至正文</a>
     <div class="shell">
       <header class="header">
