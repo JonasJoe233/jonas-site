@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { formatArticle } from "../scripts/content.mjs";
-import { recoverGeneratedArticle, pendingDailyArticles, requireRemoteAncestor, requirePublicationListing, githubGitOptions } from "../scripts/daily-support.mjs";
+import { recoverGeneratedArticle, pendingDailyArticles, requireRemoteAncestor, requirePublicationListing, readPublicHtml, githubGitOptions } from "../scripts/daily-support.mjs";
 
 const validDraft = {
   title:"测试文章", description:"测试说明", slug:"test-article",
@@ -34,6 +34,17 @@ test("A 972-character draft is repaired once with its actual validation error", 
   assert.equal(draft.body.length,1100);
   assert.equal(retries.length,1);
   assert.throws(()=>recoverGeneratedArticle({readDraft:()=>short,generateDraft:()=>short}),/972.*1000/);
+});
+
+test("A truncated saved JSON output can recover instead of blocking all reruns", () => {
+  const article=recoverGeneratedArticle({
+    readDraft:()=>JSON.parse(""),
+    generateDraft:feedback=>{
+      assert.match(feedback.reason,/JSON/);
+      return validDraft;
+    },
+  });
+  assert.equal(article.title,validDraft.title);
 });
 
 test("Recover all pending past articles without selecting published or future articles", () => {
@@ -89,4 +100,18 @@ test("A backlog can publish even when the homepage displays only the two newest 
   assert.doesNotThrow(()=>requirePublicationListing(listing));
   assert.throws(()=>requirePublicationListing({...listing,archive:links.slice(1).join("")}),/daily archive/);
   assert.throws(()=>requirePublicationListing({...listing,homepage:links[0]}),/homepage/);
+});
+
+test("A connection reset is retried and the configured proxy can verify the page", async () => {
+  let calls=0;
+  const html=await readPublicHtml("https://example.org/article",{
+    request:async()=>{calls++;throw new Error("ECONNRESET");},
+    proxyRequest:()=>"<h1>Verified article</h1>",retryDelay:0,
+  });
+  assert.equal(calls,3);
+  assert.equal(html,"<h1>Verified article</h1>");
+  await assert.rejects(()=>readPublicHtml("https://example.org/missing",{
+    request:async()=>({ok:false,status:404}),
+    proxyRequest:()=>{throw new Error("Proxy page returned HTTP 404");},retryDelay:0,
+  }),/HTTP 404/);
 });

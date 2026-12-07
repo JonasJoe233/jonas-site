@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } fr
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { articleFiles, checkContent, parseArticle, formatArticle } from "./content.mjs";
-import { githubGitOptions, pendingDailyArticles, recoverGeneratedArticle, requireRemoteAncestor, requirePublicationListing } from "./daily-support.mjs";
+import { githubGitOptions, pendingDailyArticles, recoverGeneratedArticle, requireRemoteAncestor, requirePublicationListing, readConfiguredPublicHtml } from "./daily-support.mjs";
 
 const root=resolve(fileURLToPath(new URL("..",import.meta.url)));
 const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -43,6 +43,7 @@ function publicationEvent(file,status,extra={}){
  writeFileSync(path,JSON.stringify(record,null,2)+"\n");
  console.log(JSON.stringify({day:articleDay,status,file,...extra}));
 }
+const publicHtml=url=>readConfiguredPublicHtml(root,url);
 async function main(){
  checkContent(root);
  if(process.argv.includes("--check")){
@@ -100,30 +101,20 @@ async function main(){
  if(git("ls-remote","origin","refs/heads/main").split(/\s/)[0]!==head)throw new Error("Remote revision verification failed");
  for(const file of publishing)publicationEvent(file,"deploying",{head});
  run("npm",["run","deploy"],{log:join(local,`deploy-${day}.log`)});
+ for(const file of publishing)publicationEvent(file,"verifying",{head,deployedHead:head});
  const config=readFileSync(join(root,"src/site.ts"),"utf8");
  const url=config.match(/url:\s*process\.env\.SITE_URL\s*\|\|\s*"([^"]+)"/)?.[1];
  if(!url||url.includes("example.com"))throw new Error("Production URL is not configured");
  const published=[];
  for(const file of publishing){
   const articleUrl=new URL(`/posts/${file.replace(/\.md$/,"")}/`,url).href;
-  let verified=false;
-  for(let attempt=0;attempt<4;attempt++){
-   const response=await fetch(articleUrl,{cache:"no-store",signal:AbortSignal.timeout(30000)});
-   if(response.ok){
-    const page=await response.text();
-    const title=parseArticle(readFileSync(join(root,"src/content/post",file),"utf8")).data.title;
-    if(page.includes(title)&&page.includes("codexCLI")){verified=true;break;}
-   }
-   await new Promise(r=>setTimeout(r,2000));
-  }
-  if(!verified)throw new Error(`Published article could not be verified: ${file}`);
+  const page=await publicHtml(articleUrl);
+  const title=parseArticle(readFileSync(join(root,"src/content/post",file),"utf8")).data.title;
+  if(!page.includes(title)||!page.includes("codexCLI"))throw new Error(`Published article could not be verified: ${file}`);
   published.push({file,url:articleUrl});
  }
- const homepage=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(30000)});
- const homepageText=await homepage.text();
- const archive=await fetch(new URL("/posts/category/daily-discoveries/",url),{cache:"no-store",signal:AbortSignal.timeout(30000)});
- const archiveText=await archive.text();
- if(!homepage.ok||!archive.ok)throw new Error("Published article listings could not be loaded");
+ const homepageText=await publicHtml(url);
+ const archiveText=await publicHtml(new URL("/posts/category/daily-discoveries/",url).href);
  requirePublicationListing({homepage:homepageText,archive:archiveText,files:published.map(article=>article.file),latest:name});
  for(const article of published)publicationEvent(article.file,"published",{head,url:article.url});
  if(process.platform==="darwin")run("open",[new URL(`/posts/${name.replace(/\.md$/,"")}/`,url).href],{allowFailure:true});

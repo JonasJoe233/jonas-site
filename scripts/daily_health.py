@@ -10,6 +10,7 @@ STAGES = {
     "building": "网站构建",
     "pushing": "GitHub 推送",
     "deploying": "网站部署",
+    "verifying": "上线核查",
     "failed": "执行失败",
 }
 
