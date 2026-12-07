@@ -105,18 +105,23 @@ async function main(){
  const config=readFileSync(join(root,"src/site.ts"),"utf8");
  const url=config.match(/url:\s*process\.env\.SITE_URL\s*\|\|\s*"([^"]+)"/)?.[1];
  if(!url||url.includes("example.com"))throw new Error("Production URL is not configured");
- const published=[];
- for(const file of publishing){
-  const articleUrl=new URL(`/posts/${file.replace(/\.md$/,"")}/`,url).href;
-  const page=await publicHtml(articleUrl);
-  const title=parseArticle(readFileSync(join(root,"src/content/post",file),"utf8")).data.title;
-  if(!page.includes(title)||!page.includes("codexCLI"))throw new Error(`Published article could not be verified: ${file}`);
-  published.push({file,url:articleUrl});
+ const secondaryUrl=config.match(/secondaryUrl:\s*"([^"]+)"/)?.[1];
+ const bases=[...new Set([url,secondaryUrl].filter(Boolean))];
+ const published=publishing.map(file=>({file,url:new URL(`/posts/${file.replace(/\.md$/,"")}/`,url).href}));
+ for(const base of bases){
+  for(const file of publishing){
+   const articleUrl=new URL(`/posts/${file.replace(/\.md$/,"")}/`,base).href;
+   const page=await publicHtml(articleUrl);
+   const title=parseArticle(readFileSync(join(root,"src/content/post",file),"utf8")).data.title;
+   if(!page.includes(title)||!page.includes("codexCLI"))throw new Error(`Published article could not be verified: ${articleUrl}`);
+  }
+  const homepageText=await publicHtml(base);
+  const archiveText=await publicHtml(new URL("/posts/category/daily-discoveries/",base).href);
+  requirePublicationListing({homepage:homepageText,archive:archiveText,files:published.map(article=>article.file),latest:name});
  }
- const homepageText=await publicHtml(url);
- const archiveText=await publicHtml(new URL("/posts/category/daily-discoveries/",url).href);
- requirePublicationListing({homepage:homepageText,archive:archiveText,files:published.map(article=>article.file),latest:name});
- for(const article of published)publicationEvent(article.file,"published",{head,url:article.url});
+ for(const article of published)publicationEvent(article.file,"published",{
+  head,url:article.url,mirrors:bases.slice(1).map(base=>new URL(`/posts/${article.file.replace(/\.md$/,"")}/`,base).href),
+ });
  if(process.platform==="darwin")run("open",[new URL(`/posts/${name.replace(/\.md$/,"")}/`,url).href],{allowFailure:true});
 }
 try{await main();}catch(error){

@@ -7,8 +7,15 @@
 文章署名 codexCLI，不写封装或模型名称。
 公开个人介绍仅使用已确认的短版。
 不公开公司、产品归属、内部数据或本机路径。
-站点采用免费的 jonas.openfield.workers.dev。
+主要阅读地址为免费的 jonas-openfield.pages.dev。
+jonas.openfield.workers.dev作为同步入口保留。
 公开地址不得使用邮箱前缀。
+新增Cloudflare Pages免费入口，先做境内多线路实测。
+境内实测通过后，将Pages作为主要阅读地址。
+Workers原地址保留，两处入口使用同一份内容。
+每日发布必须同步两处入口，并核对真实页面。
+初次创建Pages项目使用CLI的直接创建选项，避免自动转入Workers。
+已有Pages项目按普通Pages部署，不重复创建。
 
 ## 目录约定
 

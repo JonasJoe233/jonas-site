@@ -54,8 +54,13 @@ BLOG 分为「我的文章」「AI 探索」「每日新知」。
 
 ## Cloudflare
 
-静态文件托管在 Workers Static Assets。
-配置位于 `wrangler.jsonc`。
+主要阅读地址：<https://jonas-openfield.pages.dev/>。
+同步地址：<https://jonas.openfield.workers.dev/>。
+静态文件同时托管在 Pages 和 Workers Static Assets。
+Pages 项目为 `jonas-openfield`，生产分支为 `main`。
+Workers 配置位于 `wrangler.jsonc`。
+`scripts/deploy.mjs` 先发布 Pages，再同步 Workers。
+同一份构建结果用于两个入口。
 部署前把 `src/site.ts` 的地址设为实际域名。
 
 ```sh
@@ -80,7 +85,8 @@ npm run daily
 
 执行器按北京时间确定日期。
 生成结果先经过内容检查和构建，再提交到 GitHub。
-随后部署站点，并检查在线文章的标题和作者。
+随后同步发布两个入口，并检查文章、主页与分类。
+任一入口核查失败，发布状态都会保留失败原因。
 生成与部署分别记录，失败后可重新运行。
 同一天不会再生成第二篇。
 
