@@ -7,9 +7,28 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from daily_health import notify_failure
+from daily import github_environment
 
 
 class FailureAlertTests(unittest.TestCase):
+    def test_scheduler_reuses_existing_shell_credential_only_in_child_environment(self):
+        secret = "ghp_" + "a" * 36
+        calls = []
+        def fake_run(args, **kwargs):
+            calls.append(args)
+            return SimpleNamespace(returncode=0, stdout=secret, stderr="")
+        source = {"PATH": "/usr/bin:/bin"}
+        result = github_environment(source, run=fake_run)
+        self.assertEqual(result.get("GH_TOKEN"), secret)
+        self.assertNotIn("GH_TOKEN", source)
+        self.assertEqual(result["GIT_TERMINAL_PROMPT"], "0")
+        self.assertNotIn(secret, repr(calls))
+
+    def test_existing_credential_does_not_start_a_shell(self):
+        source = {"GH_TOKEN": "existing"}
+        result = github_environment(source, run=lambda *a, **k: self.fail("Unexpected shell"))
+        self.assertEqual(result["GH_TOKEN"], "existing")
+
     def test_push_failure_is_visible_and_persisted(self):
         with tempfile.TemporaryDirectory() as directory:
             local = Path(directory) / ".local"

@@ -2,6 +2,7 @@
 """Single-owner local scheduler entry point. No secrets in arguments or logs."""
 import fcntl
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -12,10 +13,32 @@ from daily_health import notify_failure
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def github_environment(env, run=subprocess.run):
+    result = env.copy()
+    result["GIT_TERMINAL_PROMPT"] = "0"
+    if result.get("GH_TOKEN") or result.get("GITHUB_TOKEN"):
+        return result
+    if sys.platform != "darwin":
+        return result
+    # launchd does not load the existing interactive shell configuration.
+    # Capture only the existing GitHub credential; never log or persist it.
+    try:
+        shell = run(
+            ["/bin/zsh", "-ic", 'print -rn -- "${GH_TOKEN:-${GITHUB_TOKEN:-}}"'],
+            env=result, capture_output=True, text=True, timeout=15,
+        )
+        token = shell.stdout.strip()
+        if shell.returncode == 0 and re.fullmatch(r"(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]+", token):
+            result["GH_TOKEN"] = token
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return result
+
+
 def main():
     local = ROOT / ".local"
     local.mkdir(exist_ok=True)
-    env = os.environ.copy()
+    env = github_environment(os.environ)
     env["PATH"] = str(ROOT / "node_modules/.bin") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
     with (local / "daily.lock").open("a") as lock:
         try:
