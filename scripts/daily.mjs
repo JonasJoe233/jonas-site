@@ -105,8 +105,7 @@ async function main(){
  const config=readFileSync(join(root,"src/site.ts"),"utf8");
  const url=config.match(/url:\s*process\.env\.SITE_URL\s*\|\|\s*"([^"]+)"/)?.[1];
  if(!url||url.includes("example.com"))throw new Error("Production URL is not configured");
- const secondaryUrl=config.match(/secondaryUrl:\s*"([^"]+)"/)?.[1];
- const bases=[...new Set([url,secondaryUrl].filter(Boolean))];
+ const bases=[url];
  const published=publishing.map(file=>({file,url:new URL(`/posts/${file.replace(/\.md$/,"")}/`,url).href}));
  for(const base of bases){
   for(const file of publishing){

@@ -1,8 +1,7 @@
 export const site = {
   name: "Jonas",
   author: "Jonas Qiao",
-  url: process.env.SITE_URL || "https://jonas-openfield.pages.dev",
-  secondaryUrl: "https://jonas.openfield.workers.dev",
+  url: process.env.SITE_URL || "https://heyjonas.pages.dev",
   description: "Jonas Qiao 的阅读、探索与个人项目。",
   intro: "我是 Jonas Qiao，从事 Agent 策略产品工作。",
   interests: "我关注 AI 产品、全球市场与交互体验。",

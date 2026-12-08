@@ -1,12 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "jonas",
+  "main": "scripts/legacy-redirect.mjs",
   "account_id": "2975b927bbfe3966fcabeb44f9c4ed1b",
   "compatibility_date": "2026-12-03",
-  "assets": {
-    "directory": "./dist",
-    "not_found_handling": "404-page"
-  },
   "observability": {
     "enabled": true,
     "traces": { "enabled": true }

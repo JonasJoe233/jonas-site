@@ -8,8 +8,7 @@ const accountId = "2975b927bbfe3966fcabeb44f9c4ed1b";
 export function deploySite({ root = defaultRoot, run = spawnSync } = {}) {
   const wrangler = join(root, "node_modules", ".bin", "wrangler");
   const commands = [
-    ["pages", "deploy", "dist", "--project-name", "jonas-openfield", "--branch", "main"],
-    ["deploy"],
+    ["pages", "deploy", "dist", "--project-name", "heyjonas", "--branch", "main"],
   ];
   for (const args of commands) {
     const result = run(wrangler, args, {
