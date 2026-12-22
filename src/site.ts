@@ -7,6 +7,7 @@ export const site = {
   interests: "我关注 AI 产品、全球市场与交互体验。",
   repository: "https://github.com/JonasJoe233/jonas-site",
   github: "https://github.com/JonasJoe233",
+  leafShadow: "https://koshish.dev/ranch/leaf-shadow",
 };
 
 export const nav = [

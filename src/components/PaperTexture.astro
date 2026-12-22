@@ -11,6 +11,7 @@
     let previousX=.5,previousY=.5;
     let touchX=.5,touchY=.5,previousScroll=scrollY;
     const resize=()=>{
+      if(!shown)return;
       width=innerWidth;height=innerHeight;
       const scale=Math.min(1.5,devicePixelRatio||1);
       canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
@@ -18,6 +19,7 @@
       ink=getComputedStyle(document.documentElement).getPropertyValue("--link").trim();
     };
     const interaction=(event:Event)=>{
+      if(!shown)return;
       const d=(event as CustomEvent<Interaction>).detail;
       const dx=d.x-previousX,dy=d.y-previousY;
       if(Math.hypot(dx,dy)>.002&&d.enabled&&!reduced.matches){
@@ -27,7 +29,7 @@
       previousX=d.x;previousY=d.y;x=d.x;y=d.y;bend=d.bend;active=d.enabled;
     };
     const touch=(event:PointerEvent)=>{
-      if(event.pointerType!=="touch"||reduced.matches)return;
+      if(!shown||event.pointerType!=="touch"||reduced.matches)return;
       const nx=event.clientX/innerWidth,ny=event.clientY/innerHeight;
       if(event.type==="pointerdown"){touchX=nx;touchY=ny;return;}
       trails.push({x:nx,y:ny,dx:Math.max(-.04,Math.min(.04,nx-touchX)),dy:Math.max(-.04,Math.min(.04,ny-touchY)),age:0});
@@ -36,7 +38,7 @@
     };
     const scroll=()=>{
       const delta=scrollY-previousScroll;previousScroll=scrollY;
-      if(innerWidth>=700||reduced.matches||Math.abs(delta)<1)return;
+      if(!shown||innerWidth>=700||reduced.matches||Math.abs(delta)<1)return;
       for(const edge of [.06,.94])trails.push({x:edge,y:touchY,dx:0,dy:Math.max(-.04,Math.min(.04,-delta/innerHeight)),age:0});
       while(trails.length>22)trails.shift();
     };
@@ -98,16 +100,24 @@
       canvas.dataset.drawnPoints=String(drawn);
       canvas.dataset.mobile=String(mobile);
     };
-    resize();
+    const syncPage=()=>{
+      shown=!document.querySelector("#site-entrance");
+      canvas.hidden=!shown;
+      cancelAnimationFrame(frame);
+      trails.length=0;
+      if(!shown)return;
+      resize();
+      frame=requestAnimationFrame(draw);
+    };
+    syncPage();
     window.addEventListener("resize",resize);
     window.addEventListener("jonas:interaction",interaction);
     window.addEventListener("pointerdown",touch,{passive:true});
     window.addEventListener("pointermove",touch,{passive:true});
     window.addEventListener("scroll",scroll,{passive:true});
-    document.addEventListener("astro:after-swap",resize);
+    document.addEventListener("astro:after-swap",syncPage);
     const theme=new MutationObserver(resize);
     theme.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
-    frame=requestAnimationFrame(draw);
     window.addEventListener("pagehide",()=>{
       cancelAnimationFrame(frame);theme.disconnect();
       window.removeEventListener("resize",resize);
@@ -115,7 +125,7 @@
       window.removeEventListener("pointerdown",touch);
       window.removeEventListener("pointermove",touch);
       window.removeEventListener("scroll",scroll);
-      document.removeEventListener("astro:after-swap",resize);
+      document.removeEventListener("astro:after-swap",syncPage);
     },{once:true});
   }
 </script>

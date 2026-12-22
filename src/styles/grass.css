@@ -1,0 +1,151 @@
+html.entrance-pending { scrollbar-gutter: auto; overflow: hidden; }
+.entrance-pending .shell, .entrance-pending .skip { display: none; }
+.site-entrance[hidden], .site-entrance[data-replay] .lucide-audio-lines { display: none; }
+.site-entrance {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--paper);
+  display: grid;
+  grid-template-rows: minmax(200px, 1fr) auto;
+  place-items: stretch;
+  overflow: auto;
+}
+.field-cover { position: relative; min-height: 200px; isolation: isolate; }
+#grass-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+#grass-canvas[hidden], .field-tools [hidden], .field-tools:not(:has(button:not([hidden]))) { display: none; }
+.site-entrance [data-start-sound] {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px 3vh;
+  gap: 36px;
+  touch-action: pinch-zoom;
+  cursor: default;
+  outline: none;
+}
+.site-entrance .entrance-mark {
+  color: var(--ink);
+  font: 400 152px/1 var(--serif);
+  margin: 0;
+  letter-spacing: 0;
+  user-select: none;
+}
+.field-cover:has([data-renderer="webgl2"]:not([hidden])) .entrance-mark {
+  color: #fffef1;
+  text-shadow: 0 2px 14px #123b2955;
+}
+.enter-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 0 23px;
+  min-height: 54px;
+  font: 500 16px/1.5 var(--sans);
+  color: #163e2d;
+  background: #fffef5;
+  border-radius: 32px;
+  box-shadow: 0 2px 9px #0b2a221b, 0 0 0 1px #1e462928;
+  cursor: pointer;
+  transition: transform .24s, box-shadow .24s;
+}
+.enter-label svg { width: 19px; height: 19px; }
+.enter-label .lucide-arrow-right { width: 17px; transition: transform .24s; }
+[data-start-sound]:focus-visible .enter-label { outline: 3px solid #163e2d; outline-offset: 3px; box-shadow: 0 0 0 8px #fffef5; }
+.enter-label:hover { transform: translateY(-2px); box-shadow: 0 5px 14px #0b2a2233; }
+.enter-label:hover .lucide-arrow-right { transform: translateX(3px); }
+[data-start-sound]:disabled .enter-label { cursor: wait; }
+.cover-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 4% max(24px, env(safe-area-inset-bottom));
+}
+.cover-motto { color: var(--ink); font: 16px/1.7 var(--serif); }
+.cover-signature { display: flex; align-items: baseline; gap: 0 18px; flex-wrap: wrap; }
+.cover-signature a, .grass-credit { font: 12px/1.6 var(--sans); color: var(--muted); }
+.cover-signature a:hover, .grass-credit a:hover { color: var(--link); }
+.field-tools { display: flex; gap: 4px; color: var(--link); margin-inline-end: -9px; }
+.field-tools button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+}
+.field-tools svg { width: 19px; height: 19px; stroke-width: 1.65; }
+.field-tools button[aria-pressed="false"] { color: var(--muted); }
+.field-tools button[aria-pressed="false"]::after {
+  content: "";
+  position: absolute;
+  width: 23px;
+  height: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+  box-shadow: 0 2px var(--paper);
+}
+.field-tools button:disabled { cursor: default; opacity: .45; }
+.field-tools button:enabled:hover { background: var(--panel); }
+.notebook-intro h1 { font-size: 34px; letter-spacing: 0; }
+.notebook-intro .eyebrow { color: var(--link); letter-spacing: 0; }
+.notebook-intro .intro-links { flex-wrap: wrap; gap: 8px 20px; }
+.intro-links .field-tools { margin-left: auto; }
+.meadow {
+  position: relative;
+  margin: 14px 0 0;
+  height: 134px;
+  touch-action: pan-y pinch-zoom;
+}
+.meadow:not([hidden]) + .section { margin-top: 32px; }
+@media (min-width: 1500px) and (min-height: 900px) {
+  .site-entrance .entrance-mark { font-size: 180px; }
+}
+@media (max-width: 720px) {
+  .site-entrance .entrance-mark { font-size: 104px; }
+  .site-entrance [data-start-sound] { gap: 28px; }
+  .cover-foot { padding: 6px 24px max(18px, env(safe-area-inset-bottom)); }
+  .cover-motto { font-size: 15px; }
+  .enter-label { min-height: 50px; font-size: 15px; gap: 10px; padding-inline: 20px; }
+  .field-tools { gap: 0; }
+  .meadow { height: 106px; margin-top: 8px; }
+  .meadow:not([hidden]) + .section { margin-top: 24px; }
+}
+@media (max-width: 620px) {
+  .notebook-intro h1 { font-size: 27px; }
+  .notebook-intro .intro-links { gap: 8px 16px; }
+  .cover-signature { flex-direction: column; }
+  .cover-signature a { font-size: 11px; }
+  .grass-credit { order: 1; width: 100%; }
+  .shell main { padding-top: 30px; }
+}
+@media (max-height: 520px), (max-width: 365px) {
+  .site-entrance .entrance-mark { font-size: 82px; }
+  .site-entrance [data-start-sound] { gap: 16px; }
+  .cover-foot { padding-block: 2px 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entrance-pending .entrance-mark, .entrance-pending .enter-label, .site-entrance[hidden] ~ .shell main {
+    animation: arrive .42s ease-out;
+  }
+  @keyframes arrive { from { opacity: 0; transform: translateY(5px); } }
+}
