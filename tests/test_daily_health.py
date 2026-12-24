@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from daily_health import notify_failure
@@ -18,7 +19,9 @@ class FailureAlertTests(unittest.TestCase):
             calls.append(args)
             return SimpleNamespace(returncode=0, stdout=secret, stderr="")
         source = {"PATH": "/usr/bin:/bin"}
-        result = github_environment(source, run=fake_run)
+        # The shell lookup only runs on macOS; CI runs on Linux.
+        with mock.patch("daily.sys.platform", "darwin"):
+            result = github_environment(source, run=fake_run)
         self.assertEqual(result.get("GH_TOKEN"), secret)
         self.assertNotIn("GH_TOKEN", source)
         self.assertEqual(result["GIT_TERMINAL_PROMPT"], "0")

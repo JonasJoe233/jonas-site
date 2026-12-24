@@ -25,6 +25,7 @@ const canonical = new URL(Astro.url.pathname, site.url);
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL("/social.svg", site.url)} />
     <meta name="theme-color" content="#f7f4ed" />
+    <meta name="jonas-build" content={__JONAS_BUILD__} />
     <script is:inline>
       try {
         const saved = localStorage.getItem("jonas-theme");
@@ -58,6 +59,22 @@ const canonical = new URL(Astro.url.pathname, site.url);
       </footer>
     </div>
     <script>
+      import { readBuild, isOtherBuild } from "../build-version.mjs";
+      // Pages from another deployment load in full, so persisted controls never outlive their CSS.
+      document.addEventListener("astro:before-preparation", event => {
+        const load = event.loader;
+        event.loader = async () => {
+          await load();
+          if (!event.formData && event.newDocument && isOtherBuild(readBuild(document), readBuild(event.newDocument))) event.preventDefault();
+        };
+      });
+      // Tabs opened before this guard still swap; their persisted player carries no matching build id.
+      // page-load also fires after newly added scripts run, so this check reaches those tabs too.
+      document.addEventListener("astro:page-load", () => {
+        const current = readBuild(document);
+        const player = document.querySelector<HTMLElement>("#music-player");
+        if (current && player && isOtherBuild(current, player.dataset.build || "")) location.reload();
+      });
       document.addEventListener("astro:before-swap", event => {
         event.newDocument.documentElement.dataset.theme = document.documentElement.dataset.theme;
       });

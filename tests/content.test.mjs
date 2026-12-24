@@ -69,3 +69,27 @@ test("Historical articles preserve old routes while daily articles must use the 
   writeFileSync(join(posts,"2026-12-03-rake.md"),formatArticle({...article,series:"每日新知"},body));
   assert.throws(()=>checkContent(root),/cannot override/);
 });
+test("Daily AI exploration by Claude needs sources, length and exactly three questions",()=>{
+  const explore={...data,series:"AI 探索",author:"Claude",publishDate:"2026-12-03T09:00:00+08:00",
+    sources:[...data.sources,{title:"第三来源",url:"https://www.science.org/c"}]};
+  const quiz="\n\n## 检验问题\n\n1. 第一题是什么？\n2. 第二题是什么？\n3. 第三题是什么？\n";
+  const longBody="这是一段认知拓展正文。".repeat(150);
+  assert.equal(parseArticle(formatArticle(explore,longBody+quiz)).data.author,"Claude");
+  assert.throws(()=>formatArticle(explore,longBody),/检验问题/);
+  assert.throws(()=>formatArticle(explore,longBody+quiz.replace("3. 第三题是什么？\n","")),/three questions/);
+  assert.throws(()=>formatArticle(explore,"这是一段认知拓展正文。".repeat(20)+quiz),/Article length/);
+  assert.throws(()=>formatArticle({...explore,sources:data.sources},longBody+quiz),/3 distinct sources/);
+});
+test("Daily AI exploration is one per day and does not block 每日新知",()=>{
+  const root=mkdtempSync(join(tmpdir(),"jonas-explore-"));
+  const posts=join(root,"src/content/post");
+  mkdirSync(posts,{recursive:true});mkdirSync(join(root,"src/content/project"),{recursive:true});
+  const explore={...data,series:"AI 探索",author:"Claude",sources:[...data.sources,{title:"第三来源",url:"https://www.science.org/c"}]};
+  const exploreBody="这是一段认知拓展正文。".repeat(150)+"\n\n## 检验问题\n\n1. 甲？\n2. 乙？\n3. 丙？\n";
+  writeFileSync(join(posts,"2026-12-03-daily.md"),formatArticle(data,body));
+  writeFileSync(join(posts,"2026-12-03-explore.md"),formatArticle(explore,exploreBody));
+  writeFileSync(join(posts,"2026-12-03-project-note.md"),formatArticle({...data,series:"AI 探索"},body));
+  assert.equal(checkContent(root),3);
+  writeFileSync(join(posts,"2026-12-03-explore-again.md"),formatArticle(explore,exploreBody));
+  assert.throws(()=>checkContent(root),/Duplicate daily article: AI 探索 2026-12-03/);
+});

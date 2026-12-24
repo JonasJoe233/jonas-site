@@ -35,7 +35,10 @@ npm run preview
 BLOG 分为「我的文章」「AI 探索」「每日新知」。
 `series` 标记分类，`author` 标记实际作者。
 每日新知署名 `codexCLI`。
-同日去重只针对每日新知，不限制其他栏目。
+每日 AI 探索由 Cowork 定时任务撰写，署名 `Claude`。
+它需要三个以上来源，结尾用「## 检验问题」列三道题。
+同日去重分别针对每日新知和每日 AI 探索。
+其他作者的 AI 探索与我的文章不受限制。
 `projects` 字段可把文章关联到个人项目。
 
 构建前检查日期、来源、长度及重复文章。
@@ -62,13 +65,21 @@ BLOG 分为「我的文章」「AI 探索」「每日新知」。
 Workers 跳转配置位于 `wrangler.jsonc`。
 部署前把 `src/site.ts` 的地址设为实际域名。
 
+push 到 `main` 后，`.github/workflows/deploy.yml` 依次运行
+`npm ci`、`npm test`、`npm run build`，再发布到 Pages。
+Cloudflare token 保存在仓库 Secret `CLOUDFLARE_API_TOKEN`。
+构建版本取提交 SHA，写入页面的 `jonas-build` 元数据。
+站内跳转到另一次部署的页面时整页加载，不沿用旧控件。
+
+本机仍可手动发布：
+
 ```sh
 npx wrangler login
 npm run build
 npm run deploy
 ```
 
-认证由本机 Wrangler 管理。
+本机认证由 Wrangler 管理。
 仓库不保存 API token 或用户登录状态。
 以后绑定独立域名时，同步更新站点地址。
 

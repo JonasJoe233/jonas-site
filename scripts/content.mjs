@@ -48,23 +48,44 @@ export function validateBody(body, {minimum=800,maximum=1800}={}) {
   if(count<minimum||count>maximum)throw new Error(`Article length ${count} is outside ${minimum}–${maximum}`);
   if(/<[A-Za-z/!][^>]*>|!\[|javascript:|data:|file:\/\/|\/Users\/|sk-[A-Za-z0-9_-]{12}/i.test(body))
     throw new Error("Article must contain text Markdown without HTML, embedded assets or secrets");
-  if(/[]/u.test(body))throw new Error("Article contains internal tool citation markers");
+  if(/[\u{E200}\u{E201}\u{E202}]/u.test(body))throw new Error("Article contains internal tool citation markers");
   return count;
+}
+// Daily columns: 每日新知 is always daily; AI 探索 is daily only when written by the scheduled author.
+export const DAILY_EXPLORATION_AUTHOR="Claude";
+export function dailyKind(data) {
+  if(data.series==="每日新知")return "每日新知";
+  if(data.series==="AI 探索"&&data.author===DAILY_EXPLORATION_AUTHOR)return "AI 探索";
+  return null;
+}
+const DAILY_RULES={
+  "每日新知":{minimum:800,maximum:1800,sources:2},
+  "AI 探索":{minimum:1200,maximum:3000,sources:3},
+};
+export function validateQuiz(body) {
+  const section=body.split(/^## 检验问题[ \t]*$/m);
+  if(section.length!==2)throw new Error("Daily exploration needs one 「## 检验问题」 section");
+  const questions=section[1].split(/^## /m)[0].match(/^\d+\.\s+\S.*$/gm)||[];
+  if(questions.length!==3)throw new Error(`Daily exploration needs exactly three questions, found ${questions.length}`);
+  return questions.length;
 }
 export function parseArticle(text) {
   const parsed=matter(text);
   // gray-matter parses plain YAML timestamps as Dates; the public contract is explicit offset strings.
   const data=metadataSchema.parse(parsed.data);
-  const daily=data.series==="每日新知";
-  if(daily&&data.author!=="codexCLI")throw new Error("Daily articles require the actual generation agent");
-  const count=validateBody(parsed.content,{minimum:daily?800:40,maximum:daily?1800:50000});
+  const kind=dailyKind(data);
+  const daily=!!kind;
+  if(kind==="每日新知"&&data.author!=="codexCLI")throw new Error("Daily articles require the actual generation agent");
+  const rules=DAILY_RULES[kind]||{minimum:40,maximum:50000,sources:0};
+  const count=validateBody(parsed.content,rules);
+  if(kind==="AI 探索")validateQuiz(parsed.content);
   for(const value of [data.publishDate,data.updatedDate].filter(Boolean)){
     const date=new Date(value);
     const localDate=Number.isFinite(date.valueOf())?new Date(date.valueOf()+8*60*60*1000).toISOString().slice(0,19):null;
     if(localDate!==value.slice(0,19))throw new Error("Invalid publication date");
   }
   const urls=new Set(data.sources.map(s=>s.url));
-  if(daily&&urls.size<2)throw new Error("At least two distinct sources are required");
+  if(daily&&urls.size<rules.sources)throw new Error(`At least ${rules.sources} distinct sources are required`);
   return {data,body:parsed.content,count};
 }
 export function articleFiles(root) {
@@ -78,11 +99,12 @@ export function checkContent(root) {
   for(const name of articleFiles(root)) {
     const parsed=parseArticle(readFileSync(join(root,"src/content/post",name),"utf8"));
     const day=parsed.data.publishDate.slice(0,10);
-    const daily=parsed.data.series==="每日新知";
-    if(daily&&dates.has(day))throw new Error(`Duplicate daily article: ${day}`);
+    const kind=dailyKind(parsed.data);
+    const daily=!!kind;
+    if(daily&&dates.has(kind+day))throw new Error(`Duplicate daily article: ${kind} ${day}`);
     if(daily&&parsed.data.routeDate)throw new Error("Daily articles cannot override their route date");
     if(!name.startsWith((parsed.data.routeDate||day)+"-"))throw new Error(`Filename date mismatch: ${name}`);
-    if(daily)dates.add(day);
+    if(daily)dates.add(kind+day);
     count++;
     for(const project of parsed.data.projects)if(!projects.has(project))throw new Error(`Unknown project: ${project}`);
     if(parsed.data.originalUrl?.startsWith("/")){
