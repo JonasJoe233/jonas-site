@@ -51,12 +51,22 @@ export function validateBody(body, {minimum=800,maximum=1800}={}) {
   if(/[\u{E200}\u{E201}\u{E202}]/u.test(body))throw new Error("Article contains internal tool citation markers");
   return count;
 }
-// Daily columns: 每日新知 is always daily; AI 探索 is daily only when written by the scheduled author.
-export const DAILY_EXPLORATION_AUTHOR="Claude";
+// Daily columns: 每日新知 is always daily; AI 探索 is daily only when written by a scheduled author.
+// Historical articles keep their original byline; the allowlist keeps them under daily rules
+// and makes same-day duplicate detection work across authors.
+export const DAILY_EXPLORATION_AUTHORS=new Set(["Claude","Muse"]);
 export function dailyKind(data) {
   if(data.series==="每日新知")return "每日新知";
-  if(data.series==="AI 探索"&&data.author===DAILY_EXPLORATION_AUTHOR)return "AI 探索";
+  if(data.series==="AI 探索"&&DAILY_EXPLORATION_AUTHORS.has(data.author))return "AI 探索";
   return null;
+}
+export function validateCitations(body,sources) {
+  const cited=new Set([...body.matchAll(/\[(\d+)\]/g)].map(match=>Number(match[1])));
+  for(const index of cited)
+    if(index<1||index>sources.length)throw new Error(`Citation [${index}] has no matching source`);
+  for(let index=1;index<=sources.length;index++)
+    if(!cited.has(index))throw new Error(`Source ${index} is never cited in the body`);
+  return cited.size;
 }
 const DAILY_RULES={
   "每日新知":{minimum:800,maximum:1800,sources:2},
@@ -86,6 +96,7 @@ export function parseArticle(text) {
   }
   const urls=new Set(data.sources.map(s=>s.url));
   if(daily&&urls.size<rules.sources)throw new Error(`At least ${rules.sources} distinct sources are required`);
+  if(kind==="AI 探索")validateCitations(parsed.content,data.sources);
   return {data,body:parsed.content,count};
 }
 export function articleFiles(root) {
@@ -93,6 +104,8 @@ export function articleFiles(root) {
 }
 export function checkContent(root) {
   const dates=new Set();
+  const titles=new Set();
+  const slugs=new Set();
   let count=0;
   const projects=new Set(readdirSync(join(root,"src/content/project")).map(name=>name.replace(/\.md$/,"")));
   const posts=new Set(articleFiles(root).map(name=>name.replace(/\.md$/,"")));
@@ -105,6 +118,11 @@ export function checkContent(root) {
     if(daily&&parsed.data.routeDate)throw new Error("Daily articles cannot override their route date");
     if(!name.startsWith((parsed.data.routeDate||day)+"-"))throw new Error(`Filename date mismatch: ${name}`);
     if(daily)dates.add(kind+day);
+    if(titles.has(parsed.data.title))throw new Error(`Duplicate article title: ${parsed.data.title}`);
+    titles.add(parsed.data.title);
+    const slug=name.replace(/^\d{4}-\d{2}-\d{2}-/,"").replace(/\.md$/,"");
+    if(slugs.has(slug))throw new Error(`Duplicate article slug: ${slug}`);
+    slugs.add(slug);
     count++;
     for(const project of parsed.data.projects)if(!projects.has(project))throw new Error(`Unknown project: ${project}`);
     if(parsed.data.originalUrl?.startsWith("/")){

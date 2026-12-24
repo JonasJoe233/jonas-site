@@ -41,7 +41,7 @@ test("Same-day exploration does not block daily writing; two daily posts are rej
   const posts=join(root,"src/content/post");
   mkdirSync(posts,{recursive:true});mkdirSync(join(root,"src/content/project"),{recursive:true});
   writeFileSync(join(posts,"2026-12-03-daily.md"),formatArticle(data,body));
-  writeFileSync(join(posts,"2026-12-03-experiment.md"),formatArticle({...data,series:"AI 探索"},body));
+  writeFileSync(join(posts,"2026-12-03-experiment.md"),formatArticle({...data,title:"实验记录",series:"AI 探索"},body));
   assert.equal(checkContent(root),2);
   writeFileSync(join(posts,"2026-12-03-second-daily.md"),formatArticle(data,body));
   assert.throws(()=>checkContent(root),/Duplicate daily article/);
@@ -51,9 +51,9 @@ test("Missing and self-referencing original articles cannot be published",()=>{
   const posts=join(root,"src/content/post");
   mkdirSync(posts,{recursive:true});mkdirSync(join(root,"src/content/project"),{recursive:true});
   const writing={...data,series:"我的文章",author:"Jonas Qiao",originalUrl:"/posts/2026-12-03-original/"};
-  writeFileSync(join(posts,"2026-12-03-daily.md"),formatArticle(writing,body));
+  writeFileSync(join(posts,"2026-12-03-daily.md"),formatArticle({...writing,title:"引用文"},body));
   assert.throws(()=>checkContent(root),/Unknown original article/);
-  const {originalUrl,...original}=writing;
+  const {originalUrl,...rest}=writing; const original={...rest,title:"原文"};
   writeFileSync(join(posts,"2026-12-03-original.md"),formatArticle(original,body));
   assert.equal(checkContent(root),2);
   writeFileSync(join(posts,"2026-12-03-original.md"),formatArticle(writing,body));
@@ -73,7 +73,7 @@ test("Daily AI exploration by Claude needs sources, length and exactly three que
   const explore={...data,series:"AI 探索",author:"Claude",publishDate:"2026-12-03T09:00:00+08:00",
     sources:[...data.sources,{title:"第三来源",url:"https://www.science.org/c"}]};
   const quiz="\n\n## 检验问题\n\n1. 第一题是什么？\n2. 第二题是什么？\n3. 第三题是什么？\n";
-  const longBody="这是一段认知拓展正文。".repeat(150);
+  const longBody="这是一段认知拓展正文。".repeat(150)+"来源一。[1]来源二。[2]来源三。[3]";
   assert.equal(parseArticle(formatArticle(explore,longBody+quiz)).data.author,"Claude");
   assert.throws(()=>formatArticle(explore,longBody),/检验问题/);
   assert.throws(()=>formatArticle(explore,longBody+quiz.replace("3. 第三题是什么？\n","")),/three questions/);
@@ -84,12 +84,34 @@ test("Daily AI exploration is one per day and does not block 每日新知",()=>{
   const root=mkdtempSync(join(tmpdir(),"jonas-explore-"));
   const posts=join(root,"src/content/post");
   mkdirSync(posts,{recursive:true});mkdirSync(join(root,"src/content/project"),{recursive:true});
-  const explore={...data,series:"AI 探索",author:"Claude",sources:[...data.sources,{title:"第三来源",url:"https://www.science.org/c"}]};
-  const exploreBody="这是一段认知拓展正文。".repeat(150)+"\n\n## 检验问题\n\n1. 甲？\n2. 乙？\n3. 丙？\n";
+  const explore={...data,title:"探索文章",series:"AI 探索",author:"Claude",sources:[...data.sources,{title:"第三来源",url:"https://www.science.org/c"}]};
+  const exploreBody="这是一段认知拓展正文。".repeat(150)+"来源一。[1]来源二。[2]来源三。[3]"+"\n\n## 检验问题\n\n1. 甲？\n2. 乙？\n3. 丙？\n";
   writeFileSync(join(posts,"2026-12-03-daily.md"),formatArticle(data,body));
   writeFileSync(join(posts,"2026-12-03-explore.md"),formatArticle(explore,exploreBody));
-  writeFileSync(join(posts,"2026-12-03-project-note.md"),formatArticle({...data,series:"AI 探索"},body));
+  writeFileSync(join(posts,"2026-12-03-project-note.md"),formatArticle({...data,title:"项目记录",series:"AI 探索"},body));
   assert.equal(checkContent(root),3);
-  writeFileSync(join(posts,"2026-12-03-explore-again.md"),formatArticle(explore,exploreBody));
+  writeFileSync(join(posts,"2026-12-03-explore-again.md"),formatArticle({...explore,title:"第二篇探索"},exploreBody));
   assert.throws(()=>checkContent(root),/Duplicate daily article: AI 探索 2026-12-03/);
+});
+
+test("Daily AI exploration by Muse follows the same rules as historical Claude articles",()=>{
+  const explore={...data,title:"镜子为什么左右反转",series:"AI 探索",author:"Muse",publishDate:"2026-12-25T09:00:00+08:00",
+    sources:[...data.sources,{title:"第三来源",url:"https://www.science.org/c"}]};
+  const quiz="\n\n## 检验问题\n\n1. 甲？\n2. 乙？\n3. 丙？\n";
+  const cited="这是一段认知拓展正文。".repeat(150)+"来源一。[1]来源二。[2]来源三。[3]";
+  assert.equal(parseArticle(formatArticle(explore,cited+quiz)).data.author,"Muse");
+  assert.throws(()=>formatArticle(explore,cited.replace("[3]","")+quiz),/never cited/);
+  assert.throws(()=>formatArticle(explore,cited+"[4]"+quiz),/no matching source/);
+});
+test("Duplicate titles and slugs are rejected across the archive",()=>{
+  const root=mkdtempSync(join(tmpdir(),"jonas-duplicates-"));
+  const posts=join(root,"src/content/post");
+  mkdirSync(posts,{recursive:true});mkdirSync(join(root,"src/content/project"),{recursive:true});
+  writeFileSync(join(posts,"2026-12-03-daily.md"),formatArticle(data,body));
+  writeFileSync(join(posts,"2026-12-04-other.md"),formatArticle({...data,publishDate:"2026-12-04T13:00:00+08:00"},body));
+  assert.throws(()=>checkContent(root),/Duplicate article title/);
+  writeFileSync(join(posts,"2026-12-04-other.md"),formatArticle({...data,title:"另一篇",publishDate:"2026-12-04T13:00:00+08:00"},body));
+  assert.equal(checkContent(root),2);
+  writeFileSync(join(posts,"2026-12-05-daily.md"),formatArticle({...data,title:"第三篇",publishDate:"2026-12-05T13:00:00+08:00"},body));
+  assert.throws(()=>checkContent(root),/Duplicate article slug/);
 });
